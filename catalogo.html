@@ -193,7 +193,7 @@ async function cargar() {
   ajustarBultos(); guardar();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.l === LISTA));
 
-  $('banda').innerHTML = (esMin() ? '<i class="fas fa-tag"></i> Precios minoristas · ' : '<i class="fas fa-store"></i> Precios mayoristas · ') + (minimo() ? `Compra mínima ${fmt(minimo())} · ` : '') + esc(T.leyenda || '') + (T.descuentos && T.descuentos.length ? ' · ' + T.descuentos.map(d => `${nf.format(d.porcentaje)}% OFF desde ${fmt(d.desde)}`).join(' · ') : '');
+  $('banda').innerHTML = (esMin() ? '<i class="fas fa-tag"></i> Precios minoristas · ' : '<i class="fas fa-store"></i> Precios mayoristas · ') + (minimo() ? `Compra mínima ${fmt(minimo())} (sin contar ofertas) · ` : '') + esc(T.leyenda || '') + (T.descuentos && T.descuentos.length ? ' · ' + T.descuentos.map(d => `${nf.format(d.porcentaje)}% OFF desde ${fmt(d.desde)}`).join(' · ') : '');
   PROD.sort((a, b) => a.categoria_orden - b.categoria_orden || a.categoria.localeCompare(b.categoria));
   const cats = [...new Set(PROD.flatMap(catsDe))].sort((a, b) => (CATORD[a] ?? 999) - (CATORD[b] ?? 999) || a.localeCompare(b));
   $('cats').innerHTML = `<span class="cat ${!CAT ? 'on' : ''}" data-c="">Todo</span>` + (PROD.some(x => x.es_oferta) ? '<span class="cat" data-c="__of">🔥 Ofertas</span>' : '') + cats.map(c => `<span class="cat ${CAT === c ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</span>`).join('');
@@ -294,7 +294,7 @@ function totales() {
   for (const [id, q] of Object.entries(CARRO)) { const p = PROD.find(x => x.producto_id == id); if (!p) continue; const n = q * Number(p.precio_neto), f = n * (1 + Number(p.iva_pct) / 100); neto += n; fin += f; if (p.es_oferta) hayOf = true; else { base += n; finDto += f; } }
   const d = (T.descuentos || []).filter(x => base >= Number(x.desde)).pop();
   const pct = d ? Number(d.porcentaje) : 0;
-  return { neto, base, fin, pct, hayOf, total: fin - finDto * pct / 100, cant: Object.values(CARRO).reduce((a, b) => a + b, 0) };
+  return { neto, base, fin, finDto, pct, hayOf, total: fin - finDto * pct / 100, cant: Object.values(CARRO).reduce((a, b) => a + b, 0) };
 }
 function pintarCarro() {
   const t = totales(); $('fab-n').textContent = Object.keys(CARRO).length;
@@ -304,12 +304,12 @@ function pintarCarro() {
   $('dr-f').innerHTML = !its ? '' : `${t.pct ? `<div class="tot"><span>Subtotal</span><b>${fmt(t.fin)}</b></div><div class="tot"><span>Descuento ${nf.format(t.pct)}%</span><b>- ${fmt(t.fin - t.total)}</b></div>` : ''}<div class="tot g"><span>Total</span><span>${fmt(t.total)}</span></div>
     ${sig ? `<div class="msg m-w">Sumá ${fmt(Number(sig.desde) - t.base)} más${t.hayOf ? ' (sin contar ofertas)' : ''} y obtenés ${nf.format(sig.porcentaje)}% OFF</div>` : ''}
     ${t.hayOf && (T.descuentos || []).length ? '<div class="msg" id="dr-of" style="font-size:12px">Los productos en oferta van al precio de la oferta, sin descuento adicional.</div>' : ''}
-    ${t.fin < minimo() ? `<div class="msg m-w" id="dr-min">Compra mínima con precios ${esMin() ? 'minoristas' : 'mayoristas'}: <b>${fmt(minimo())}</b>. Te faltan <b>${fmt(minimo() - t.fin)}</b>.</div>` : ''}<div id="dr-err"></div><div class="quien" id="p-q"><button type="button" class="bt ${NUEVO === true ? 'bt-r' : 'bt-s'}" data-n="1">Soy cliente nuevo</button><button type="button" class="bt ${NUEVO === false ? 'bt-r' : 'bt-s'}" data-n="0">Ya soy cliente</button></div>
+    ${t.finDto < minimo() ? `<div class="msg m-w" id="dr-min">Compra mínima con precios ${esMin() ? 'minoristas' : 'mayoristas'}: <b>${fmt(minimo())}</b> sin contar las ofertas. Te faltan <b>${fmt(minimo() - t.finDto)}</b>${t.hayOf ? ' en productos que no están en oferta' : ''}.</div>` : ''}<div id="dr-err"></div><div class="quien" id="p-q"><button type="button" class="bt ${NUEVO === true ? 'bt-r' : 'bt-s'}" data-n="1">Soy cliente nuevo</button><button type="button" class="bt ${NUEVO === false ? 'bt-r' : 'bt-s'}" data-n="0">Ya soy cliente</button></div>
     <div id="p-campos" style="${NUEVO === null ? 'display:none' : ''}"><label>DNI (o CUIT) *</label><input class="fi" id="p-d" inputmode="numeric" placeholder="Solo números" autocomplete="off"><div id="p-dmsg"></div>
     <div id="p-alta" style="${NUEVO ? '' : 'display:none'}"><label>Nombre y apellido *</label><input class="fi" id="p-n" autocomplete="name"><label>Celular (WhatsApp) *</label><input class="fi" id="p-c" inputmode="tel" placeholder="387 4123456" autocomplete="tel"></div>
     <label>Comentario</label><input class="fi" id="p-o" placeholder="Opcional"></div>
     <button class="bt bt-r" style="width:100%;margin-top:12px;padding:13px" id="p-ok"><i class="fab fa-whatsapp"></i> Enviar pedido</button><div style="font-size:11px;color:var(--dim);margin-top:6px">El precio queda reservado por ${T.plazo_horas || 48} h hasta que lo confirmemos por WhatsApp. Envío y forma de pago se coordinan por WhatsApp.</div>`;
-  if (its) { $('p-ok').onclick = enviar; if (t.fin < minimo() || NUEVO === null) $('p-ok').disabled = true;
+  if (its) { $('p-ok').onclick = enviar; if (t.finDto < minimo() || NUEVO === null) $('p-ok').disabled = true;
     $('p-q').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { NUEVO = b.dataset.n === '1'; const d = $('p-d').value; pintarCarro(); $('p-d').value = d; if (d) dniRevisar(); $('p-d').focus(); });
     $('p-d').onblur = dniRevisar; $('p-d').oninput = () => { $('p-dmsg').innerHTML = ''; }; }
 }
