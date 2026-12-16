@@ -73,6 +73,40 @@ label{font-size:12px;font-weight:700;color:var(--vino);display:block;margin-top:
 .msg{padding:9px 12px;border-radius:8px;font-size:13px;margin:8px 0}.m-r{background:#fee2e2;color:#b91c1c}.m-g{background:#dcfce7;color:#15803d}.m-w{background:#fff3c4;color:#7a5a00}
 .mod{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:none;align-items:center;justify-content:center;padding:14px}.mod.on{display:flex}
 .mod>div{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px}
+/* Opiniones y ubicación (arriba del pie) */
+.ex{background:#fff;padding:28px 16px;border-top:1px solid var(--line)}
+.ex2{background:var(--bg)}
+.exin{max-width:1100px;margin:0 auto}
+.ex h2{color:var(--vino);font-size:22px;margin:0 0 14px;font-weight:800}
+.gbox{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:#fff8d6;border:1px solid #f2dd7a;border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.gnum{font-size:40px;font-weight:800;color:var(--vino);line-height:1}
+.est{color:#f5a623;font-size:18px;white-space:nowrap}.est i{margin-right:2px}
+.gtxt{font-size:14px;color:var(--dim)}
+.gbtn{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.b1,.b2{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px;font:700 14px Inter,sans-serif;text-decoration:none;cursor:pointer;border:2px solid var(--rojo)}
+.b1{background:var(--rojo);color:#fff}.b2{background:#fff;color:var(--rojo)}
+.b1:disabled{opacity:.6;cursor:wait}
+.oprom{font-size:15px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.opl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:12px}
+.opi{background:var(--bg);border-radius:10px;padding:12px 14px;min-width:0}
+.opi b{display:block}.opi small{color:var(--dim)}.opi p{margin:6px 0 0;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.opvac{color:var(--dim);font-size:14px;margin:0 0 12px}
+.opf{background:var(--bg);border-radius:12px;padding:16px;max-width:560px;display:grid;gap:10px;margin-top:10px;position:relative}
+.ex2 .opf{background:#fff}
+.opf h3{margin:0;font-size:17px;color:var(--vino)}
+.opf input,.opf textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;width:100%;box-sizing:border-box;background:#fff;color:#222}
+.opest{display:flex;gap:2px}
+.opest button{background:none;border:0;font-size:28px;color:#f5a623;cursor:pointer;padding:4px;min-width:44px;min-height:44px}
+.opest button:focus-visible,.b1:focus-visible,.b2:focus-visible{outline:3px solid var(--amarillo);outline-offset:2px}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.opmsg{font-size:14px;font-weight:600}.opmsg:empty{display:none}.opmsg.ok{color:#1a7f3c}.opmsg.no{color:var(--rojo2)}
+.ubi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:center}
+.ubi p{margin:0 0 10px}.ubi i{color:var(--rojo);width:18px}
+.udir{font-size:17px;font-weight:600}
+.ubi .gbtn{margin-left:0;margin-top:6px}.ubi .gbtn i{color:inherit;width:auto}
+.mapa{border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#e8e2df}
+.mapa iframe{width:100%;height:100%;border:0;display:block}
+@media(max-width:760px){.ubi{grid-template-columns:1fr}.gbtn{margin-left:0}.mapa{aspect-ratio:4/3}}
 footer{background:var(--vino);color:#f3dcd3;font-size:13px;padding:18px 14px;text-align:center;line-height:1.7}
 footer a{color:var(--amarillo)}
 .vacio{text-align:center;color:var(--dim);padding:40px}
@@ -144,6 +178,7 @@ footer a{color:var(--amarillo)}
 </header>
 <div class="banda" id="banda"></div>
 <main><div class="hero" id="hero" style="display:none"></div><div class="barra"><span id="cuenta"></span><select id="orden"><option value="cat">Ordenar por categoría</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option><option value="nombre">Nombre</option></select></div><div id="lista"><div class="vacio">Cargando productos…</div></div></main>
+<div id="masinfo"></div>
 <footer id="pie"></footer>
 <a class="wafab" id="wafab" target="_blank" rel="noopener" aria-label="Consultanos por WhatsApp" title="Consultanos por WhatsApp" style="display:none"><i class="fab fa-whatsapp"></i></a>
 <button class="fab" id="fab"><i class="fas fa-cart-shopping"></i> Mi pedido <span class="n" id="fab-n">0</span></button>
@@ -206,7 +241,67 @@ async function cargar() {
   document.querySelectorAll('.cat').forEach(c => c.onclick = () => { CAT = c.dataset.c; document.querySelectorAll('.cat').forEach(x => x.classList.toggle('on', x === c)); pintar(); if (CAT) visita('categoria', { categoria: CAT === '__of' ? 'Ofertas' : CAT }); });
   { const n = String(T.whatsapp || '').replace(/\D/g, ''), w = $('wafab'); if (n && w) { w.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent('¡Hola! 👋 Estoy visitando la página web de Pirotecnia BOOM y quisiera realizar una consulta. ¿Podrían ayudarme?'); w.dataset.ok = '1'; w.style.display = $('fab').style.display === 'none' ? 'none' : ''; } }
   $('pie').innerHTML = `<b>${esc(T.nombre)}</b>${T.direccion ? ' · ' + esc(T.direccion) : ''}${T.horarios ? '<br>' + esc(T.horarios) : ''}${T.whatsapp ? `<br>WhatsApp: <a href="https://wa.me/${String(T.whatsapp).replace(/\D/g, '')}" target="_blank">${esc(T.whatsapp)}</a>` : ''}${T.instagram ? ` · <a href="https://instagram.com/${esc(String(T.instagram).replace('@', ''))}" target="_blank">Instagram</a>` : ''}<br><a href="como-pedir.html">¿Cómo hago mi pedido?</a><br><small>Venta exclusiva a mayores de 18 años. Precios sujetos a stock.</small>`;
+  pintarExtra();
   pintar(); pintarCarro();
+}
+// Opiniones (Google + propias) y ubicación con mapa, arriba del pie. Se arma una sola vez.
+const estrellas = n => [1, 2, 3, 4, 5].map(i => `<i class="${n >= i ? 'fas fa-star' : n >= i - .5 ? 'fas fa-star-half-stroke' : 'far fa-star'}"></i>`).join('');
+let OP_EST = 0, OP_TODAS = false, OP_DATOS = null;
+function pintarExtra() {
+  const box = $('masinfo'); if (!box || box.dataset.ok) return; box.dataset.ok = '1';
+  const wa = String(T.whatsapp || '').replace(/\D/g, ''), dir = T.direccion ? T.direccion + ', Salta Capital' : '';
+  const pid = T.google_place_id ? encodeURIComponent(T.google_place_id) : '';
+  const mapa = T.google_cid ? 'https://maps.google.com/maps?cid=' + encodeURIComponent(T.google_cid) + '&output=embed' : dir ? 'https://maps.google.com/maps?q=' + encodeURIComponent(T.nombre + ', ' + dir) + '&output=embed' : '';
+  const llegar = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(T.nombre + ', ' + dir) + (pid ? '&destination_place_id=' + pid : '');
+  const cal = Number(T.google_calificacion);
+  box.innerHTML = `<section class="ex" id="opiniones"><div class="exin"><h2>Opiniones de nuestros clientes</h2>
+    ${pid && cal ? `<div class="gbox"><div class="gnum">${esc(cal.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}</div><div><div class="est" aria-label="${esc(cal)} de 5 estrellas">${estrellas(cal)}</div><div class="gtxt">${T.google_opiniones ? esc(Number(T.google_opiniones).toLocaleString('es-AR')) + ' opiniones en Google' : 'Calificación en Google'}</div></div>
+      <div class="gbtn"><a class="b2" href="https://search.google.com/local/reviews?placeid=${pid}" target="_blank" rel="noopener">Ver opiniones</a><a class="b1" href="https://search.google.com/local/writereview?placeid=${pid}" target="_blank" rel="noopener"><i class="fab fa-google"></i> Dejá tu reseña en Google</a></div></div>` : ''}
+    <div id="op-lista"></div>
+    ${T.resenas_activas === false ? '' : `<form class="opf" id="op-f" novalidate><h3>Dejanos tu opinión acá</h3>
+      <div class="opest" id="op-est" role="radiogroup" aria-label="Calificación">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-v="${i}" role="radio" aria-checked="false" aria-label="${i} estrella${i > 1 ? 's' : ''}"><i class="far fa-star"></i></button>`).join('')}</div>
+      <input id="op-n" maxlength="40" placeholder="Tu nombre" autocomplete="given-name">
+      <textarea id="op-c" maxlength="500" rows="3" placeholder="Contanos cómo te fue (opcional)"></textarea>
+      <input id="op-s" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="opmsg" id="op-m" role="status"></div>
+      <button class="b1" id="op-ok" type="submit">Enviar opinión</button></form>`}
+  </div></section>
+  ${dir || mapa ? `<section class="ex ex2" id="ubicacion"><div class="exin ubi"><div><h2>Dónde estamos</h2>
+    ${dir ? `<p class="udir"><i class="fas fa-location-dot"></i> ${esc(dir)}</p>` : ''}${T.horarios ? `<p><i class="fas fa-clock"></i> ${esc(T.horarios)}</p>` : ''}
+    <div class="gbtn"><a class="b1" href="${llegar}" target="_blank" rel="noopener"><i class="fas fa-diamond-turn-right"></i> Cómo llegar</a>${wa ? `<a class="b2" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}</div></div>
+    ${mapa ? `<div class="mapa"><iframe src="${mapa}" title="Mapa de ubicación de ${esc(T.nombre)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>` : ''}</div></section>` : ''}`;
+  const f = $('op-f');
+  if (f) {
+    const marcar = v => { OP_EST = v; document.querySelectorAll('#op-est button').forEach(b => { const on = +b.dataset.v <= v; b.firstElementChild.className = on ? 'fas fa-star' : 'far fa-star'; b.setAttribute('aria-checked', +b.dataset.v === v ? 'true' : 'false'); }); };
+    document.querySelectorAll('#op-est button').forEach(b => b.onclick = () => marcar(+b.dataset.v));
+    f.onsubmit = async e => {
+      e.preventDefault(); const m = $('op-m'), ok = $('op-ok'), nom = $('op-n').value.trim();
+      const msg = (t, c) => { m.textContent = t; m.className = 'opmsg ' + c; };
+      if (!OP_EST) return msg('Elegí de 1 a 5 estrellas.', 'no');
+      if (nom.length < 2) { $('op-n').focus(); return msg('Escribí tu nombre.', 'no'); }
+      ok.disabled = true; msg('', '');
+      try {
+        const { data, error } = await sb.rpc('resena_enviar', { p: { nombre: nom, estrellas: OP_EST, comentario: $('op-c').value.trim(), visitante: visitante(), sitio: $('op-s').value } });
+        if (error || !data) throw error || new Error('sin respuesta');
+        msg(data.mensaje, data.ok ? 'ok' : 'no');
+        if (data.ok) { f.reset(); marcar(0); cargarOpiniones(); }
+      } catch (er) { msg('No se pudo enviar. Probá de nuevo en un rato.', 'no'); }
+      ok.disabled = false;
+    };
+  }
+  cargarOpiniones();
+}
+async function cargarOpiniones() {
+  try { const { data, error } = await sb.rpc('resenas_publicas'); if (!error && data) { OP_DATOS = data; pintarOpiniones(); } } catch (e) { }
+}
+function pintarOpiniones() {
+  const d = OP_DATOS, el = $('op-lista'); if (!el || !d) return;
+  if (!d.total) { el.innerHTML = T.resenas_activas === false ? '' : '<p class="opvac">Todavía no hay opiniones en esta página. ¡Sé el primero en dejar la tuya!</p>'; return; }
+  const its = OP_TODAS ? d.items : d.items.slice(0, 6);
+  el.innerHTML = `<p class="oprom"><span class="est">${estrellas(Number(d.promedio))}</span><b>${esc(Number(d.promedio).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}</b><span class="gtxt">${esc(d.total)} opinion${d.total == 1 ? '' : 'es'} en esta página</span></p>
+    <div class="opl">${its.map(o => `<div class="opi"><span class="est" aria-label="${esc(o.estrellas)} de 5">${estrellas(o.estrellas)}</span><b>${esc(o.nombre)}</b><small>${esc(o.fecha)}</small>${o.comentario ? `<p>${esc(o.comentario)}</p>` : ''}</div>`).join('')}</div>
+    ${d.items.length > 6 ? `<button class="b2" type="button" id="op-mas">${OP_TODAS ? 'Ver menos' : 'Ver más opiniones'}</button>` : ''}`;
+  const b = $('op-mas'); if (b) b.onclick = () => { OP_TODAS = !OP_TODAS; pintarOpiniones(); };
 }
 function foto(p) { return p.fotos && p.fotos[0] ? `<img src="${esc(p.fotos[0])}" alt="${esc(p.nombre)}" loading="lazy">` : '<img class="nofoto" src="img/logo.png" alt="">'; }
 function pintar() {
