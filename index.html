@@ -297,7 +297,8 @@ function irOpiniones(e, alForm) {
   if (e) e.preventDefault();
   const el = $(alForm && $('op-f') ? 'op-f' : 'opiniones'); if (!el) return;
   const h = (document.querySelector('header') || {}).offsetHeight || 0;
-  scrollTo({ top: el.getBoundingClientRect().top + scrollY - h - 10, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const d = el.getBoundingClientRect().top - h - 10;
+  scrollTo({ top: scrollY + d, behavior: Math.abs(d) > 2500 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   if (alForm) setTimeout(() => { const b = document.querySelector('#op-est button'); if (b) b.focus({ preventScroll: true }); }, 600);
 }
 async function cargarOpiniones() {
