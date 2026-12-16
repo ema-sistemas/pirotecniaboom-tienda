@@ -29,6 +29,8 @@ header{background:linear-gradient(90deg,var(--vino),var(--rojo));position:sticky
 .cat{background:rgba(255,255,255,.12);color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid transparent}
 .cat.on{background:var(--amarillo);color:var(--vino)}
 .banda{background:var(--amarillo);color:var(--vino);text-align:center;font-size:13px;font-weight:700;padding:7px 10px}
+.bop{color:var(--vino);white-space:nowrap;text-decoration:underline;cursor:pointer}
+.fop{display:block;margin-top:12px;font-size:14px;color:var(--rojo);font-weight:700;text-decoration:underline;cursor:pointer;background:none;border:0;padding:6px 0;font-family:inherit;min-height:44px}
 main{max-width:1240px;margin:0 auto;padding:16px 14px 100px}
 .barra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;color:var(--dim)}
 .barra select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
@@ -234,7 +236,7 @@ async function cargar() {
   ajustarBultos(); guardar();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.l === LISTA));
 
-  $('banda').innerHTML = (esMin() ? '<i class="fas fa-tag"></i> Precios minoristas · ' : '<i class="fas fa-store"></i> Precios mayoristas · ') + (minimo() ? `Compra mínima ${fmt(minimo())}${ofEnMinimo() ? '' : ' (sin contar ofertas)'} · ` : '') + esc(T.leyenda || '') + (T.descuentos && T.descuentos.length ? ' · ' + T.descuentos.map(d => `${nf.format(d.porcentaje)}% OFF desde ${fmt(d.desde)}`).join(' · ') : '');
+  $('banda').innerHTML = (esMin() ? '<i class="fas fa-tag"></i> Precios minoristas · ' : '<i class="fas fa-store"></i> Precios mayoristas · ') + (minimo() ? `Compra mínima ${fmt(minimo())}${ofEnMinimo() ? '' : ' (sin contar ofertas)'} · ` : '') + esc(T.leyenda || '') + (T.descuentos && T.descuentos.length ? ' · ' + T.descuentos.map(d => `${nf.format(d.porcentaje)}% OFF desde ${fmt(d.desde)}`).join(' · ') : '') + (T.google_calificacion || T.resenas_activas !== false ? ` · <a class="bop" href="#opiniones" onclick="irOpiniones(event)">★ ${T.google_calificacion ? esc(Number(T.google_calificacion).toLocaleString('es-AR', { minimumFractionDigits: 1 })) + ' · ' : ''}Ver opiniones</a>` : '');
   PROD.sort((a, b) => a.categoria_orden - b.categoria_orden || a.categoria.localeCompare(b.categoria));
   const cats = [...new Set(PROD.flatMap(catsDe))].sort((a, b) => (CATORD[a] ?? 999) - (CATORD[b] ?? 999) || a.localeCompare(b));
   $('cats').innerHTML = `<span class="cat ${!CAT ? 'on' : ''}" data-c="">Todo</span>` + (PROD.some(x => x.es_oferta) ? '<span class="cat" data-c="__of">🔥 Ofertas</span>' : '') + cats.map(c => `<span class="cat ${CAT === c ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</span>`).join('');
@@ -290,6 +292,13 @@ function pintarExtra() {
     };
   }
   cargarOpiniones();
+}
+function irOpiniones(e, alForm) {
+  if (e) e.preventDefault();
+  const el = $(alForm && $('op-f') ? 'op-f' : 'opiniones'); if (!el) return;
+  const h = (document.querySelector('header') || {}).offsetHeight || 0;
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - h - 10, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (alForm) setTimeout(() => { const b = document.querySelector('#op-est button'); if (b) b.focus({ preventScroll: true }); }, 600);
 }
 async function cargarOpiniones() {
   try { const { data, error } = await sb.rpc('resenas_publicas'); if (!error && data) { OP_DATOS = data; pintarOpiniones(); } } catch (e) { }
@@ -356,9 +365,10 @@ function ficha(id) {
     ${p.info_adicional ? `<p style="margin-top:10px;white-space:pre-line">${esc(p.info_adicional)}</p>` : ''}
     ${p.video_url && !yt ? `<p style="margin-top:10px"><a href="${esc(p.video_url)}" target="_blank" rel="noopener"><i class="fas fa-circle-play"></i> Ver video</a></p>` : ''}
     <button class="sh" id="fi-s" style="margin-top:10px"><i class="fas fa-share-nodes"></i> Compartir este producto</button>
-    <div class="add" style="margin-top:14px"><div class="qty"><button id="fi-m">−</button><input id="fi-q" value="${enBultos(id) || 1}" inputmode="numeric"><button id="fi-p">+</button></div><button class="bt bt-r" id="fi-a" ${p.sin_stock ? 'disabled' : ''}>${p.sin_stock ? 'Sin stock' : 'Agregar al pedido'}</button></div></div>`;
+    <div class="add" style="margin-top:14px"><div class="qty"><button id="fi-m">−</button><input id="fi-q" value="${enBultos(id) || 1}" inputmode="numeric"><button id="fi-p">+</button></div><button class="bt bt-r" id="fi-a" ${p.sin_stock ? 'disabled' : ''}>${p.sin_stock ? 'Sin stock' : 'Agregar al pedido'}</button></div>${T.resenas_activas !== false ? '<button class="fop" id="fi-op" type="button">¿Ya nos compraste? Dejanos tu opinión</button>' : ''}</div>`;
   $('mod-fi').classList.add('on');
   const cerrar = () => { $('mod-fi').classList.remove('on'); $('fi').innerHTML = ''; };
+  if ($('fi-op')) $('fi-op').onclick = () => { cerrar(); irOpiniones(null, true); };
   $('fi-x').onclick = cerrar; $('mod-fi').onclick = e => { if (e.target === $('mod-fi')) cerrar(); };
   if ($('fi-n')) $('fi-fotos').onscroll = () => { const g = $('fi-fotos'); $('fi-n').textContent = (Math.round(g.scrollLeft / g.clientWidth) + 1) + ' de ' + p.fotos.length; };
   $('fi-m').onclick = () => $('fi-q').value = Math.max(1, Number($('fi-q').value || 1) - 1);
