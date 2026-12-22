@@ -663,5 +663,6 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!document.act
   cargarOpiniones(); visita('pagina');
   const ct = qs.get('c');
   if (ct) { const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); const c = ct.toLowerCase() === 'ofertas' ? 'Ofertas' : categorias().find(x => slug(x) === slug(ct)); if (c) filtrar(c); }
+  if (qs.has('ayuda')) abrir('how');
   const cod = qs.get('p'); if (cod) { const p = PROD.find(x => String(x.codigo).toLowerCase() === cod.toLowerCase()); if (p) abrir('product', p.producto_id); }
 })();
