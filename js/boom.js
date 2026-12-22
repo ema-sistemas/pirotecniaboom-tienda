@@ -257,6 +257,7 @@ async function cambiarLista(l, silencio = false) {
   const antes = LISTA, habia = Object.keys(carro()).length; LISTA = l;
   selected = 'Todo'; step = {}; $('#terms').hidden = true; $('#conditions').setAttribute('aria-expanded', 'false');
   pintarModo(); $('#products').innerHTML = '<div class="empty"><h3>Cargando productos…</h3></div>';
+  all('.count').forEach(el => el.textContent = Object.keys(carro()).length); $('#mini-total').textContent = '';
   const ok = await cargar();
   if (!ok) { $('#products').innerHTML = '<div class="empty">' + I('circle-alert') + '<h3>No pudimos cargar el catálogo</h3><p>Revisá tu conexión y probá de nuevo.</p>' + boton('reload', 'Reintentar', 'refresh-cw', 'btn') + '</div>'; return; }
   pintarModo(); pintarContacto(); armarSlides(); pintar(); actualizarCarro(); pintarOpinionesGoogle();
