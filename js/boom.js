@@ -70,7 +70,7 @@ const pid = () => T.google_place_id ? encodeURIComponent(T.google_place_id) : ''
 const destino = () => encodeURIComponent((T.nombre || 'Pirotecnia Boom') + ', ' + direccion() + ', Salta Capital, Salta, Argentina');
 const linkLlegar = () => 'https://www.google.com/maps/dir/?api=1&destination=' + destino() + (pid() ? '&destination_place_id=' + pid() : '');
 const linkMaps = () => 'https://www.google.com/maps/search/?api=1&query=' + destino() + (pid() ? '&query_place_id=' + pid() : '');
-const instagram = () => 'https://www.instagram.com/' + String(T.instagram || 'pirotecniaboomsalta').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '') + '/';
+const instagram = () => !T.instagram ? '' : /^https?:/.test(T.instagram) ? T.instagram : 'https://www.instagram.com/' + String(T.instagram).replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '') + '/';
 
 /* Presentación real de venta: en Mayorista el display; en Minorista la unidad o el texto de precio cargado en el sistema */
 function presentacion(p) {
@@ -145,7 +145,7 @@ function pintarContacto() {
   $('#top-tel').textContent = n ? '+' + n.replace(/^54(9?)(\d{3})(\d{3})(\d{4})$/, '54 $2 $3 $4') : '';
   $('#top-wa').href = $('#dock-wa').href = $('#foot-wa').href = waSaludo();
   $('#loc-wa').href = waSaludo(); $('#loc-tel').textContent = telLindo(); $('#loc-wa').setAttribute('aria-label', 'WhatsApp ' + telLindo());
-  $('#foot-ig').href = instagram();
+  $('#foot-ig').hidden = !instagram(); if (instagram()) $('#foot-ig').href = instagram();
   $('#dir-calle').textContent = direccion();
   $('#como-llegar').href = linkLlegar(); $('#abrir-maps').href = linkMaps();
   if (!$('#mapa').dataset.ok) {
@@ -527,7 +527,7 @@ function dialogo(tipo, id) {
     case 'empty': return ['Vaciar pedido', '<p>¿Querés quitar todos los productos de la lista ' + titulo().toLowerCase() + '? El pedido de la otra lista queda igual.</p>', boton('confirmempty', 'Vaciar este pedido', 'trash-2', 'btn wide') + boton('back', 'Cancelar', '', 'textbtn wide')];
     case 'about': return ['Nosotros', '<div class="eyebrow">Pirotecnia Boom</div><h3 class="big">Más de 40 años de trayectoria</h3><img class="store-photo" src="img/local.webp" alt="Fachada del local de Pirotecnia Boom en Salta Capital"><h3>Un local para conocernos</h3><p>Somos una empresa salteña con más de cuatro décadas en el rubro. Atendemos a clientes mayoristas y minoristas en Salta Capital.</p>' +
       caja('map-pin', esc(direccion()), '<p>Salta Capital</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')) +
-      filaLink(waSaludo(), 'wa', esc(telLindo()), horarios()) + filaLink(instagram(), 'camera', 'Instagram', 'Redes oficiales de Boom') + fila('go', 'star', 'Opiniones de clientes', 'Google y opiniones de la web', 'opiniones')];
+      filaLink(waSaludo(), 'wa', esc(telLindo()), horarios()) + (instagram() ? filaLink(instagram(), 'camera', 'Instagram', 'Redes oficiales de Boom') : '') + fila('go', 'star', 'Opiniones de clientes', 'Google y opiniones de la web', 'opiniones')];
     case 'how': return ['Cómo comprar', '<div class="eyebrow">Guía de compra</div><h3 class="big">Tu pedido en 5 pasos</h3><p>No necesitás una cuenta. El pedido se registra en la web y se confirma por WhatsApp.</p>' +
       caja('shopping-basket', 'Antes de empezar', (Number(T.minimo_mayorista) ? par('Mayorista', money(T.minimo_mayorista) + ' mínimo') : '') + (Number(T.minimo_minorista) ? par('Minorista', money(T.minimo_minorista) + ' mínimo') : '') + '<p class="sub">' + (T.minimo_mayorista_incluye_ofertas ? 'En Mayorista las ofertas cuentan para el mínimo; en Minorista, no.' : 'Las ofertas no cuentan para el mínimo.') + '</p>') +
       PASOS.map(([h, p], i) => '<div class="guide"><span class="circle">' + (i + 1) + '</span><div><b>' + h + '</b><p>' + p + '</p></div></div>').join('') +
@@ -538,7 +538,7 @@ function dialogo(tipo, id) {
       caja('truck', 'Envíos', '<b>¿Hay cobertura en mi localidad?</b><p>La disponibilidad depende del destino y de las restricciones de cada lugar.</p><b>¿Cuánto cuesta y cuándo llega?</b><p>El costo y el plazo se confirman por WhatsApp según la localidad.</p>') +
       caja('store', 'Retiro en Salta Capital', '<p>' + esc(direccion()) + '. Coordiná el horario antes de acercarte.</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')), boton('faq', 'Preguntas frecuentes', 'circle-help', 'btn outline wide')];
     case 'contact': return ['Contacto', caja('wa', 'WhatsApp', '<h3>' + esc(telLindo()) + '</h3><p>' + horarios() + '.</p>' + boton('copyphone', 'Copiar número', 'copy', 'btn outline') + '<p class="sub" id="copyresult" role="status"></p>') +
-      caja('map-pin', 'Salta Capital', '<p>' + esc(direccion()) + '</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')) + fila('go', 'map-pin', 'Ver el mapa en la página', '', 'ubicacion') + filaLink(instagram(), 'camera', 'Instagram'), enlace(waSaludo(), 'Abrir WhatsApp', 'wa', 'btn chat wide')];
+      caja('map-pin', 'Salta Capital', '<p>' + esc(direccion()) + '</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')) + fila('go', 'map-pin', 'Ver el mapa en la página', '', 'ubicacion') + (instagram() ? filaLink(instagram(), 'camera', 'Instagram') : ''), enlace(waSaludo(), 'Abrir WhatsApp', 'wa', 'btn chat wide')];
     case 'privacy': return ['Privacidad', '<h3>Datos de tu pedido</h3><p>Usamos tu nombre, tu celular y tu DNI solo para registrar el pedido, identificarte como cliente y contactarte por WhatsApp. No los publicamos ni los compartimos con terceros.</p><h3>Opiniones</h3><p>Las opiniones que dejás en la página se publican con el nombre que escribas. Boom puede ocultar las que no respeten las reglas.</p><h3>Estadísticas</h3><p>El sitio cuenta visitas de forma anónima, sin datos personales, para saber qué productos interesan más.</p><h3>Enlaces externos</h3><p>Google Maps, Instagram y WhatsApp aplican sus propias condiciones.</p>'];
     default: return ['Pirotecnia Boom', ''];
   }
@@ -547,8 +547,9 @@ function dialogo(tipo, id) {
 /* ---------- Opiniones (Google + web) ---------- */
 function estrellasHtml(v) { return '<span class="bo-stars" role="img" aria-label="' + nf.format(v) + ' de 5">' + Array.from({ length: 5 }, (_, i) => '<i style="--part:' + Math.min(100, Math.max(0, (v - i) * 100)) + '%">' + I('star') + '<span>' + I('star') + '</span></i>').join('') + '</span>'; }
 function pintarOpinionesGoogle() {
-  const cal = Number(T.google_calificacion), n = Number(T.google_opiniones), p = pid();
-  $('#google-box').innerHTML = p && cal ? '<div class="bo-card bo-rating-card"><div class="bo-rating"><strong class="bo-number">' + cal.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '</strong><div class="bo-rating-copy">' + estrellasHtml(cal) + (n ? '<b>' + nf.format(n) + '</b> opiniones en Google' : 'Calificación en Google') + '</div><span class="bo-gmark" aria-hidden="true">' + I('google') + '</span></div>' +
+  // Sin números cargados a mano: el puntaje y la cantidad de opiniones los muestra Google en el mapa, siempre al día
+  const p = pid();
+  $('#google-box').innerHTML = p ? '<div class="bo-card bo-rating-card"><div class="bo-rating"><div class="bo-rating-copy"><b>Opiniones en Google</b><span class="sub">El puntaje y la cantidad de opiniones al día los ves en el mapa de Google.</span></div><span class="bo-gmark" aria-hidden="true">' + I('google') + '</span></div>' +
     '<div class="bo-actions"><a class="bo-cta bo-outline" href="https://search.google.com/local/reviews?placeid=' + p + '" target="_blank" rel="noopener">Ver opiniones</a><a class="bo-cta" href="https://search.google.com/local/writereview?placeid=' + p + '" target="_blank" rel="noopener">Dejá tu reseña en Google</a></div></div>' : '';
   $('#review-form').hidden = T.resenas_activas === false;
 }

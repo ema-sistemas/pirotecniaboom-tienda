@@ -652,3 +652,5 @@ body.compacto .brand img{height:46px;width:72px}
 .foot .legal{grid-column:1/-1;width:100%;font-size:.75rem;color:#f2cfd2;opacity:.85}
 .foot nav a{text-align:left}
 @media(min-width:1001px){.foot{flex-wrap:wrap}}
+.foot nav a[hidden]{display:none}
+.bo-rating-copy .sub{display:block;font-size:.85rem;color:#6d6264;margin-top:3px}
