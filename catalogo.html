@@ -3,29 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#570b1a">
+<meta name="theme-color" content="#590c1a">
 <title>Pirotecnia Boom · Catálogo</title>
 <meta name="description" content="Catálogo de Pirotecnia Boom. Armá tu pedido y envialo por WhatsApp.">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/boom.css?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/boom.css?v=6">
+<!-- ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+—-
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ -->
 </head>
 <body>
 <div class="app" id="app">
+<div class="brand-pattern" aria-hidden="true"></div>
 <div id="scroll" tabindex="-1">
 <div class="top"><div class="wrap between">
 <div class="row contact"><button data-do="go" data-id="ubicacion"><i data-i="map-pin"></i> Salta Capital</button><i></i><a id="top-wa" target="_blank" rel="noopener"><i data-i="wa"></i> <span id="top-tel"></span></a></div>
+<button class="faq-home" data-do="faq">Preguntas frecuentes</button>
 </div></div>
 <header class="mast" id="mast"><div class="wrap">
 <div class="nav">
-<button class="brand" data-do="home" aria-label="Inicio de Pirotecnia Boom"><img src="img/logo.png" alt="Pirotecnia Boom"></button>
-<div class="search"><i data-i="search"></i><input id="search" type="search" autocomplete="off" placeholder="Buscar por nombre o código" aria-label="Buscar productos por nombre o código"><button id="clear" data-do="clear" hidden aria-label="Limpiar búsqueda"><i data-i="x"></i></button></div>
-<nav class="desktop" aria-label="Secciones"><button data-do="how">Cómo comprar</button><button data-do="pay">Envíos y pagos</button><button data-do="about">Nosotros</button><button data-do="go" data-id="opiniones">Opiniones</button><button data-do="go" data-id="ubicacion">Contacto</button></nav>
+<button class="brand" data-do="home" aria-label="Inicio de Boom · Festeje seguro"><img src="img/logo.png" alt="Pirotecnia Boom"><span class="slogan">FESTEJE SEGURO</span></button>
+<div class="search"><i data-i="search"></i><input id="search" type="search" autocomplete="off" placeholder="Buscar por nombre o código" aria-label="Buscar productos"><button id="clear" data-do="clear" hidden aria-label="Limpiar búsqueda"><i data-i="x"></i></button></div>
+<nav class="direct-links desktop-links" aria-label="Información de Boom"></nav>
 <button class="btn dark carttop" data-do="cart"><i data-i="shopping-cart"></i> Mi pedido <span class="count">0</span></button>
-<button data-do="menu" class="burger" aria-label="Menú principal"><i data-i="menu"></i></button>
 </div>
 </div></header>
+<nav class="direct-links quick-links wrap" aria-label="Información de Boom"></nav>
 <main>
 <div id="shop" class="wrap">
 <div class="modes">
@@ -33,22 +79,21 @@
 <button class="mode" data-do="mode" data-id="MAYORISTA" aria-pressed="true"><i data-i="store"></i> <span><b>Mayorista</b><small>Por display</small></span> <i data-i="circle-check"></i></button>
 <button class="mode" data-do="mode" data-id="MINORISTA" aria-pressed="false"><i data-i="tag"></i> <span><b>Minorista</b><small>Por unidad</small></span> <i data-i="circle-check"></i></button>
 </div>
-<button id="conditions" class="conditions" data-do="conditions" aria-expanded="false" aria-controls="terms"><span class="circle"><i data-i="badge-percent"></i></span><span><b id="mintext">Cargando condiciones…</b><small id="minnote"></small></span><strong>Ver condiciones <i data-i="chevron-down"></i></strong></button>
+<button id="conditions" class="conditions" data-do="conditions" aria-expanded="false" aria-controls="terms"><span class="circle"><i data-i="badge-percent"></i></span><span><b id="mintext"></b><small id="minnote"></small></span><strong>Ver condiciones <i data-i="chevron-down"></i></strong></button>
 </div>
 <div id="terms" hidden></div>
-<div id="categories" class="categories"><button data-do="categories" class="allcats" aria-label="Todas las categorías"><i data-i="layout-grid"></i> <span>Categorías</span></button><div class="cats" id="cats"></div><button data-do="morecats" aria-label="Más categorías" id="morecats" hidden><i data-i="chevron-right"></i></button></div>
+<div id="categories" class="categories" title="Desplazá las categorías con la rueda del mouse"><button data-do="categories" class="allcats" aria-label="Todas las categorías"><i data-i="layout-grid"></i> <span>Categorías</span></button><button id="prevcats" data-do="prevcats" aria-label="Categorías anteriores"><i data-i="chevron-left"></i></button><div class="cats" id="cats" aria-label="Categorías"></div><button data-do="morecats" aria-label="Más categorías" id="morecats"><i data-i="chevron-right"></i></button></div>
 <section class="hero" id="hero" aria-label="Novedades de Boom" aria-roledescription="carrusel" hidden>
-<div id="slides" aria-live="polite"></div>
+<div id="slides"></div>
 <div class="carousel-tools"><div id="dots" class="row"></div><div class="row arrows"><button data-do="slide" data-id="-1" aria-label="Anterior"><i data-i="chevron-left"></i></button><button data-do="slide" data-id="1" aria-label="Siguiente"><i data-i="chevron-right"></i></button></div></div>
 </section>
 <section id="catalog" aria-labelledby="catalog-title">
 <div class="section-head between"><div><h2 id="catalog-title">Catálogo mayorista</h2><p id="summary" role="status"></p></div>
 <label class="sort"><i data-i="list-filter"></i><select id="sort" aria-label="Ordenar productos"><option value="normal">Destacados</option><option value="cat">Por categoría</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option><option value="name">Nombre A–Z</option></select><i data-i="chevron-down"></i></label></div>
-<div class="grid" id="products"><div class="empty"><h3>Cargando productos…</h3></div></div>
+<div class="grid" id="products"></div>
 <button id="reset-filter" class="textbtn" hidden data-do="clear">Ver todo el catálogo</button>
 </section></div>
-<div class="community boom-app bo-combined"><div class="bo-cols wrap">
-<section class="bo-pane bo-opinions" id="opiniones" aria-labelledby="op-titulo">
+<div class="community boom-app bo-combined"><div class="bo-cols wrap"><section class="bo-pane bo-opinions" id="opiniones" aria-labelledby="op-titulo">
 <div class="bo-pair bo-pane-title"><h1 id="op-titulo">Opiniones</h1><a class="bo-link" href="#ubicacion" data-do="go" data-id="ubicacion"><i data-i="map-pin"></i> Dónde estamos</a></div>
 <div id="google-box"></div>
 <div class="bo-pair bo-inner-rating" id="web-rating"></div>
@@ -60,34 +105,31 @@
 <textarea class="bo-input" id="rv-texto" rows="2" maxlength="500" aria-label="Contanos cómo te fue (opcional)" placeholder="Contanos cómo te fue (opcional)"></textarea>
 <input id="rv-sitio" class="bo-reader" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button type="submit" class="bo-send" id="rv-ok"><i data-i="send"></i> Enviar opinión</button><div class="bo-msg" id="rv-msg" role="status"></div>
-</form></section>
-<section class="bo-pane bo-location" id="ubicacion" aria-labelledby="ub-titulo">
+</form></section><section class="bo-pane bo-location" id="ubicacion" aria-labelledby="ub-titulo">
 <div class="bo-pair bo-pane-title"><h1 id="ub-titulo">Dónde estamos</h1><a class="bo-link" href="#opiniones" data-do="go" data-id="opiniones"><i data-i="star"></i> Opiniones</a></div>
 <div class="bo-location-card">
-<div class="bo-address"><span class="bo-pin"><i data-i="map-pin"></i></span><div><b id="dir-calle">Av. 17 de Junio y Fronterizos</b><small>Salta Capital</small></div></div>
+<div class="bo-address"><span class="bo-pin"><i data-i="map-pin"></i></span><div><b id="dir-calle">Av. 17 de Junio y Fronterizos</b><small id="dir-zona">Salta Capital</small></div></div>
 <div class="bo-map" id="mapa"></div>
-<a class="explore" id="abrir-maps" target="_blank" rel="noopener"><i data-i="map-pin"></i> Abrir en Maps</a>
-<div class="bo-loc-actions"><a class="bo-cta" id="como-llegar" target="_blank" rel="noopener"><i data-i="navigation"></i> Cómo llegar</a>
+<a class="explore" id="abrir-maps" target="_blank" rel="noopener"><i data-i="map-pin"></i> Explorar mapa</a><div class="bo-loc-actions"><a class="bo-cta" id="como-llegar" target="_blank" rel="noopener"><i data-i="navigation"></i> Cómo llegar</a>
 <a class="bo-phone" id="loc-wa" target="_blank" rel="noopener"><i data-i="wa"></i> <span id="loc-tel"></span></a>
 </div></div>
-<a href="#nosotros" data-do="about" class="location-about"><img src="img/local.webp" alt="Fachada del local de Pirotecnia Boom en Salta Capital" loading="lazy"><div><b>Conocé Boom</b><span>Más de 40 años de trayectoria</span></div><i data-i="chevron-right"></i></a></section></div></div>
+<button class="btn outline wide branch-more" data-do="branches">Ver sucursales</button><a href="#nosotros" data-do="about" class="location-about"><img src="img/local.webp" alt="Fachada del local de Pirotecnia Boom en Salta Capital" loading="lazy"><div><b>Conocé Boom</b><span>Más de 40 años de trayectoria</span></div><i data-i="chevron-right"></i></a></section></div></div>
 </main>
 <footer><div class="wrap foot">
-<div class="foot-logo"><img src="img/logo.png" alt=""><div><strong>Pirotecnia Boom</strong><p>Más de 40 años de trayectoria</p></div></div>
+<div class="foot-logo"><img src="img/logo.png" alt=""><div><strong>Pirotecnia Boom</strong><p>Más de 40 años de trayectoria</p><b class="foot-slogan">FESTEJE SEGURO</b></div></div>
 <button class="helpbtn" data-do="how"><i data-i="circle-help"></i> ¿Cómo hago mi pedido? <i data-i="chevron-right"></i></button>
-<nav aria-label="Ayuda y empresa"><button data-do="about">Nosotros</button><button data-do="pay">Envíos y pagos</button><button data-do="faq">Preguntas frecuentes</button><button data-do="contact">Contacto</button><button data-do="privacy">Privacidad</button><a id="foot-ig" target="_blank" rel="noopener">Instagram</a><a id="foot-wa" target="_blank" rel="noopener">WhatsApp</a></nav>
+<nav aria-label="Ayuda y empresa"><button data-do="branches">Sucursales</button><button data-do="about">Nosotros</button><button data-do="pay">Envíos y pagos</button><button data-do="faq">Preguntas frecuentes</button><button data-do="contact">Contacto</button><button data-do="privacy">Privacidad</button><a id="foot-ig" target="_blank" rel="noopener" hidden>Instagram</a><a id="foot-wa" target="_blank" rel="noopener">WhatsApp</a></nav>
 <button class="topbutton" data-do="up" aria-label="Volver arriba"><i data-i="chevron-up"></i></button>
 <p class="legal">Venta exclusiva a mayores de 18 años. Precios sujetos a stock.</p>
 </div></footer></div>
 <div class="dock"><div class="wrap"><a class="btn chat" id="dock-wa" target="_blank" rel="noopener"><i data-i="wa"></i> WhatsApp</a><button class="btn dark" data-do="cart"><i data-i="shopping-cart"></i> Mi pedido <span class="count">0</span><small id="mini-total"></small></button></div></div>
 </div>
 <dialog id="panel" aria-labelledby="panel-title"><div class="dialog-body">
-<div class="dialog-head"><button class="iconbtn" data-do="back" id="back" aria-label="Volver"><i data-i="chevron-left"></i></button><h2 id="panel-title"></h2><button data-do="close" aria-label="Cerrar" class="iconbtn"><i data-i="x"></i></button></div>
+<div class="dialog-head"><button class="iconbtn" data-do="back" id="back" aria-label="Volver"><i data-i="chevron-left"></i></button><h2 id="panel-title" tabindex="-1"></h2><button data-do="close" aria-label="Cerrar" class="iconbtn"><i data-i="x"></i></button></div>
 <div id="content"></div><div id="bottom"></div>
 </div></dialog>
 <div id="toast" hidden role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/iconos.js?v=2"></script>
-<script src="js/boom.js?v=4"></script>
-</body>
-</html>
+<script src="js/iconos.js?v=6"></script>
+<script src="js/boom.js?v=6"></script>
+</body></html>
