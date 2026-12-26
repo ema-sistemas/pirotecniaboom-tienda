@@ -744,7 +744,7 @@ function preguntas() {
   const fill = s => esc(s).replace(/\{(minimos|descuentos|plazo|minimo_mayorista|minimo_minorista)\}/g, (_, k) => auto[k]);
   return (DIS.faq || []).filter(f => f && f.q && f.a && f.active !== false && (f.auto !== 'no_salta' || PROD.some(p => p.no_salta))).map(f => [esc(f.q), fill(f.a)]);
 }
-const horarios = () => { const h = DIS.hours; if (h && h.active) { const r = (h.rows || []).filter(x => x && x.days && x.hours).map(x => esc(x.days) + ': ' + esc(x.hours)).join(' · '); if (r) return r + (h.note ? ' · ' + esc(h.note) : ''); } return T.horarios ? esc(T.horarios) : esc(DIS.contact.text || DIS_BASE.contact.text); };
+const horarios = () => { const h = DIS.hours; if (h && h.active) { const r = (h.rows || []).filter(x => x && x.days && x.hours).map(x => esc(x.days) + ': ' + esc(x.hours)).join(' · '); if (r) return r + (h.note ? ' · ' + esc(h.note) : ''); if (h.note) return esc(h.note) + (T.horarios ? ' · ' + esc(T.horarios) : ''); } return T.horarios ? esc(T.horarios) : esc(DIS.contact.text || DIS_BASE.contact.text); };
 function dialogo(tipo, id) {
   switch (tipo) {
     case 'menu': return ['Menú', fila('home', 'store', 'Inicio y catálogo') + fila('categories', 'layout-grid', 'Todas las categorías') + fila('how', 'book-open', 'Cómo comprar') + fila('pay', 'wallet', 'Envíos y pagos') + fila('about', 'user', 'Nosotros') + fila('go', 'star', 'Opiniones', '', 'opiniones') + fila('branches', 'map-pin', 'Sucursales') + fila('go', 'map-pin', 'Dónde estamos', '', 'ubicacion') + fila('faq', 'circle-help', 'Preguntas frecuentes') + fila('contact', 'wa', 'Contacto') + fila('privacy', 'shield-check', 'Privacidad')];
