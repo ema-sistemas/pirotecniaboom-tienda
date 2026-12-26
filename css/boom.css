@@ -1249,3 +1249,34 @@ dialog[data-kind=branchForm],dialog[data-kind=branchAdmin]{width:min(560px,96vw)
 @media(min-width:1001px){.foot{flex-wrap:wrap}}
 @media(max-width:1000px){.foot .legal{grid-column:1/-1}}
 .branch-photo img.nofoto{object-fit:contain;padding:12%;background:#fff}
+
+/* ---------- Diseño de Página (v7) ---------- */
+.avisos{display:grid;gap:8px;margin:10px 0 4px}.avisos[hidden],.avisos-franja[hidden]{display:none}
+.aviso-dis{display:flex;gap:10px;align-items:flex-start;background:#fff7dc;border:1px solid #f3d27a;color:#4a3300;border-radius:14px;padding:11px 14px}
+.aviso-dis svg{flex:none;width:20px;margin-top:2px;color:#b07800}.aviso-dis b{display:block}.aviso-dis p{margin:2px 0 0;font-size:.92rem}
+.avisos-franja .aviso-dis{border-radius:0;border-width:0 0 1px;justify-content:center;text-align:center;padding:7px 12px;background:var(--gold);color:#3b0711}
+.avisos-franja .aviso-dis svg{display:none}.avisos-franja .aviso-dis b,.avisos-franja .aviso-dis p{display:inline;margin:0 4px}
+#previa-dis{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;background:#1f2937;color:#fff;font-size:.8rem;font-weight:700;padding:6px 12px;border-radius:20px;box-shadow:0 6px 20px #0003;pointer-events:none}
+/* Banner del logo animado */
+#hero .banner-logo{min-height:clamp(220px,25vw,330px)}
+#hero .boom-scene{position:absolute;inset:0;display:grid;place-items:center;container-type:size;overflow:hidden;background:#591329 url("../img/cielo-0.webp") center/cover no-repeat}
+#hero .boom-scene.anim{background-image:url("../img/cielo.webp")}
+.loopStage{position:relative;width:min(100cqw,179.75cqh);aspect-ratio:586/326}
+.loopStage img{display:block;width:100%;height:100%;object-fit:contain}
+.loopStage svg.boom-sign{position:absolute;left:39.93%;width:55.29%;top:80.67%;height:auto}
+@container (aspect-ratio < 10/3){#hero .loopStage{width:min(100cqw,calc(179.75cqh - 60px));transform:translateY(-14px)}}
+#hero.intro-visible .hero-glow{visibility:hidden}
+@media (max-width:760px){#hero .banner-logo{min-height:200px}#hero.intro-visible .carousel-tools{left:50%;right:auto;transform:translateX(-50%);bottom:5px}}
+/* Banner con imagen propia o imagen sola */
+.hero-image.custom-photo img{background:#fff}
+#hero .banner-art{min-height:clamp(200px,24vw,320px)}#hero .banner-art img,#hero .banner-art picture{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Transiciones, flechas, puntos y progreso */
+#hero.fx-fade .banner{transition:opacity .55s ease,visibility 0s linear .55s}#hero.fx-fade .banner[aria-hidden=true]{opacity:0}#hero.fx-fade .banner[aria-hidden=false]{opacity:1;transition:opacity .55s ease}
+#hero.fx-slide .banner{transition:transform .55s ease,opacity .55s ease,visibility 0s linear .55s}#hero.fx-slide .banner[aria-hidden=true]{transform:translateX(6%);opacity:0}#hero.fx-slide .banner[aria-hidden=false]{transform:none;opacity:1;transition:transform .55s ease,opacity .55s ease}
+#hero.solo .carousel-tools,#hero.sin-flechas .arrows,#hero.sin-puntos #dots{display:none}
+#hero.sin-flechas.sin-puntos .carousel-tools{display:none}
+.hero-progress{display:none}#hero.con-progreso .hero-progress{display:block;position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff33;z-index:4}
+.hero-progress i{display:block;height:100%;width:0;background:var(--gold)}
+@media (prefers-reduced-motion:reduce){#hero.fx-fade .banner,#hero.fx-slide .banner{transition:none}}
+/* Fotos de Nosotros */
+.about-album figure{margin:0}.about-album figcaption{font-size:.82rem;color:var(--muted);padding:4px 2px}

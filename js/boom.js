@@ -64,7 +64,7 @@ function aviso(msg) {
 const wa = () => soloNum(T.whatsapp);
 const telLindo = () => { const n = wa(); const m = n.match(/^54(9?)(\d{3})(\d{3})(\d{4})$/); return m ? '+54 ' + m[2] + ' ' + m[3] + ' ' + m[4] : (T.whatsapp || ''); };
 const waLink = txt => 'https://wa.me/' + wa() + (txt ? '?text=' + encodeURIComponent(txt) : '');
-const waSaludo = () => waLink('¡Hola! 👋 Estoy visitando la página web de Pirotecnia BOOM y quisiera realizar una consulta. ¿Podrían ayudarme?');
+const waSaludo = () => waLink(DIS.contact.message || DIS_BASE.contact.message);
 const direccion = () => String(T.direccion || 'Av. 17 de Junio y Fronterizos').replace(/^Av\.?\s/i, 'Av. ').replace(/ de junio/i, ' de Junio');
 const pid = () => T.google_place_id ? encodeURIComponent(T.google_place_id) : '';
 const destino = () => encodeURIComponent((T.nombre || 'Pirotecnia Boom') + ', ' + direccion() + ', Salta Capital, Salta, Argentina');
@@ -110,25 +110,33 @@ async function cargar() {
 /* ---------- Encabezado, accesos, condiciones y categorías ---------- */
 function categorias() {
   const cs = [...new Set(PROD.flatMap(catsDe))].sort((a, b) => (CATORD[a] ?? 999) - (CATORD[b] ?? 999) || a.localeCompare(b, 'es'));
-  return ['Todo', ...(PROD.some(x => x.es_oferta) ? ['Ofertas'] : []), ...cs];
+  const l = ['Todo', ...(PROD.some(x => x.es_oferta) ? ['Ofertas'] : []), ...cs];
+  const cfg = (DIS.cats || []).filter(c => c && c.key);
+  if (!cfg.length) return l;
+  const pos = new Map(cfg.map((c, i) => [c.key, i])), oculta = new Set(cfg.filter(c => c.active === false && c.key !== 'Todo').map(c => c.key));
+  const fijas = l.filter(c => c === 'Todo' || c === 'Ofertas'), resto = l.filter(c => c !== 'Todo' && c !== 'Ofertas' && (!oculta.has(c) || c === selected));
+  return [...fijas, ...resto.map((c, i) => [c, i]).sort((a, b) => (pos.has(a[0]) ? pos.get(a[0]) : 1000 + a[1]) - (pos.has(b[0]) ? pos.get(b[0]) : 1000 + b[1])).map(x => x[0])];
 }
-const ACCESOS = [['how', 'Cómo comprar', 'book-open'], ['pay', 'Envíos y pagos', 'truck'], ['about', 'Nosotros', 'store'], ['go', 'Opiniones', 'star', 'opiniones'], ['branches', 'Sucursales', 'map-pin'], ['contact', 'Contacto', 'message-circle']];
-function pintarAccesos() { all('.direct-links').forEach(nav => { nav.innerHTML = ACCESOS.map(([a, t, i, id]) => boton(a, '<span>' + t + '</span>', i, 'nav-entry', id || '')).join(''); }); }
-function tamBuscador() { const s = $('.search'); if (s) $('#search').placeholder = s.clientWidth < 242 ? 'Buscar productos' : 'Buscar por nombre o código'; }
+const nombreCat = c => { const x = (DIS.cats || []).find(k => k && k.key === c); return x && x.label ? x.label : c; };
+function pintarAccesos() {
+  const html = (DIS.menu || []).filter(m => m && m.active !== false && m.label).map(m => m.dest === 'link' ? (disUrl(m.url) ? '<a class="nav-entry" href="' + esc(disUrl(m.url)) + '" target="_blank" rel="noopener">' + I(m.icon || 'external-link') + '<span>' + esc(m.label) + '</span></a>' : '') : boton(m.dest === 'cat' ? 'cat' : m.dest, '<span>' + esc(m.label) + '</span>', m.icon || '', 'nav-entry', m.target || '')).join('');
+  all('.direct-links').forEach(nav => { nav.innerHTML = html; nav.hidden = !html; });
+}
+function tamBuscador() { const s = $('.search'); if (s) $('#search').placeholder = DIS.brand.search ? DIS.brand.search : s.clientWidth < 242 ? 'Buscar productos' : 'Buscar por nombre o código'; }
 function pintarModo() {
   all('.mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === LISTA)));
   const m = minimo();
   $('#mintext').textContent = m ? 'Mínimo ' + money(m) : 'Sin compra mínima';
   $('#minnote').textContent = m ? (ofEnMinimo() ? 'Las ofertas cuentan para el mínimo.' : 'Las ofertas no cuentan para el mínimo.') : '';
   const ds = descuentos();
-  $('#terms').innerHTML = '<div><h3>' + titulo() + ' · ' + (esMin() ? 'Por unidad' : 'Por display') + '</h3>' +
+  $('#terms').innerHTML = '<div><h3>' + titulo() + ' · ' + esc(esMin() ? DIS.catalog.min : DIS.catalog.may) + '</h3>' +
     (m ? '<p>Compra mínima: <b>' + money(m) + '</b>' + (ofEnMinimo() ? ', incluyendo los productos en oferta.' : ', sin contar los productos en oferta.') + '</p>' : '') +
     (ds.length ? '<p>El descuento se calcula sobre los productos sin oferta. Se aplica un solo tramo, el más alto que alcances. Las ofertas tienen precio final y no reciben descuento.</p>' : '<p>Esta lista no tiene descuentos por monto.</p>') + '</div>' +
     (ds.length ? '<div class="scales">' + ds.map(d => '<div><small>Desde ' + money(d.desde) + '</small><b>' + nf.format(d.pct) + '% de descuento</b></div>').join('') + '</div>' : '') +
     (T.leyenda ? '<p class="reservation">' + I('truck') + ' ' + esc(T.leyenda) + '</p>' : '') +
     '<p class="reservation">' + I('clock') + ' Al registrar el pedido, el precio queda reservado por ' + plazo() + ' horas. El stock, el pago y la entrega se confirman por WhatsApp.</p>';
   const cs = categorias(); if (selected !== 'Todo' && !cs.includes(selected)) cs.push(selected);
-  $('#cats').innerHTML = cs.map(c => boton('cat', esc(c), c === 'Ofertas' ? 'flame' : '', 'chip', c, 'aria-pressed="' + (c === selected) + '"')).join('');
+  $('#cats').innerHTML = cs.map(c => boton('cat', esc(nombreCat(c)), c === 'Ofertas' ? 'flame' : '', 'chip', c, 'aria-pressed="' + (c === selected) + '"')).join('');
   requestAnimationFrame(catsVisibility);
 }
 function catsVisibility() {
@@ -169,40 +177,96 @@ function pintarContacto() {
   }
 }
 
-/* ---------- Banners: los cuatro de la v6 y luego las categorías con fotos reales ---------- */
-const SLIDES_CAT = [
-  { cats: ['Tortas grandes', 'Tortas medianas'], k: 'Tortas', t: 'Tortas para el <em>gran final</em>', p: 'Grandes y medianas, de muchos tiros y colores.' },
-  { cats: ['Candelas'], k: 'Candelas', t: 'Candelas y <em>luces de colores</em>', p: 'Para festejos, egresados y eventos.' },
-  { cats: ['Infantil'], k: 'Infantil', t: 'Para disfrutar <em>en familia</em>', p: 'Bengalitas, estrellitas y más.' },
-  { cats: ['Volcanes'], k: 'Volcanes', t: 'Volcanes <em>y fuentes</em>', p: 'Lluvias de chispas y colores desde el piso.' },
-  { cats: ['Bases de misil'], k: 'Bases de misil', t: 'Bases <em>de misil</em>', p: 'De muchos tiros, para cielos llenos de color.' },
-  { cats: ['Giratorios'], k: 'Giratorios', t: '<em>Giratorios</em>', p: 'Helicópteros, abejitas, drones y más.' }];
-let SLIDES = [];
+/* ---------- Banners (Diseño de Página): uno por vez, cada uno con sus segundos ---------- */
+let SLIDES = [], heroVisible = true;
+const heroCls = () => $('#hero');
+const segundos = s => { const n = Math.round(Number(s && s.secs)); return n >= 2 && n <= 120 ? n : 7; };
+/* La animación del logo pesa ~4,5 MB: arranca con el primer cuadro fijo y se carga cuando el catálogo ya está en pantalla */
+let animLogo = false;
+function cargarAnimLogo() {
+  if (animLogo || matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData)) return;
+  const sky = new Image(), kid = new Image(); let n = 0;
+  const listo = () => { if (++n < 2) return; animLogo = true; all('.banner-logo .boom-scene').forEach(s => { s.classList.add('anim'); const im = s.querySelector('img'); if (im) im.src = 'img/boom.webp'; }); };
+  sky.onload = kid.onload = listo; sky.src = 'img/cielo.webp'; kid.src = 'img/boom.webp';
+}
+function programarAnimLogo() { if (!(DIS.banners || []).some(b => b && b.kind === 'logo' && b.active !== false)) return; const go = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(cargarAnimLogo), 1200); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
+function bannerLogo(b, i, n) {
+  const sl = esc(b.slogan || DIS.brand.slogan || 'FESTEJE SEGURO');
+  return '<div class="banner banner-logo" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + ' de ' + n + '"><div class="boom-scene' + (animLogo ? ' anim' : '') + '"><div class="loopStage"><img src="img/' + (animLogo ? 'boom.webp' : 'boom-0.webp') + '" alt="' + esc(b.alt || 'Pirotecnia Boom · Festeje seguro') + '"' + (i ? ' loading="lazy"' : '') + ' decoding="async">' +
+    '<svg class="boom-sign" viewBox="0 0 324 34" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#ffce39" d="M10 15L18 2H324L314 33H0Z"/><text text-anchor="middle" x="162" y="26" font-size="' + (sl.length > 18 ? Math.max(14, Math.round(23 * 18 / sl.length)) : 23) + '" font-weight="900" font-style="italic" font-family="Arial, sans-serif" fill="#690b1b">' + sl + '</text></svg></div></div></div>';
+}
+function bannerBoton(s) {
+  if (!s.b || !s.cta || s.act === 'none') return '';
+  if (s.act === 'link') { const u = disUrl(s.url); return u ? enlace(u, esc(s.cta), '', 'btn gold') : ''; }
+  return boton(s.act, esc(s.cta), '', 'btn gold', s.id || '');
+}
+function bannerNormal(s, i, n) {
+  const pos = { top: '50% 10%', bottom: '50% 90%', left: '15% 50%', right: '85% 50%' }[s.align] || '';
+  const estilo = (s.fit ? 'object-fit:contain;' : '') + (pos ? 'object-position:' + pos + ';' : '');
+  const img = '<img src="' + esc(s.img || 'img/local.webp') + '" alt="' + esc(s.img ? s.alt : 'Local de Pirotecnia Boom en Salta Capital') + '"' + (i ? ' loading="lazy"' : '') + (estilo ? ' style="' + estilo + '"' : '') + '>';
+  const pic = s.mobile ? '<picture><source media="(max-width: 640px)" srcset="' + esc(s.mobile) + '">' + img + '</picture>' : img;
+  if (s.art) return '<div class="banner banner-art" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + ' de ' + n + '">' + (s.act && s.act !== 'none' ? '' : '') + pic + '</div>';
+  return '<div class="banner" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + ' de ' + n + '">' +
+    '<div class="hero-image' + (s.auto ? ' sample-photo' : s.img ? ' custom-photo' : '') + '">' + pic + '</div>' +
+    '<div class="hero-copy"><div class="hero-over">' + I(s.icon) + ' ' + esc(s.k) + '</div><h1>' + s.t + '</h1>' + (s.p ? '<p>' + esc(s.p) + '</p>' : '') + bannerBoton(s) + '</div></div>';
+}
 function armarSlides() {
+  const c = DIS.carousel || {};
   const conFoto = PROD.filter(x => x.fotos && x.fotos[0] && !x.sin_stock);
   const orden = (a, b) => (b.destacado - a.destacado) || (b.es_oferta - a.es_oferta) || a.nombre.localeCompare(b.nombre, 'es');
-  const guia = [...conFoto].sort(orden)[0];
-  const cats = SLIDES_CAT.map(s => ({ s, f: conFoto.filter(x => s.cats.includes(x.categoria)).sort(orden)[0] }))
-    .filter(o => o.f && categorias().includes(o.s.cats[0]))
-    .map(({ s, f }) => ({ k: s.k, icon: 'sparkles', t: s.t, p: s.p, b: 'Ver ' + s.k.toLowerCase(), a: 'cat', id: s.cats[0], img: f.fotos[0], alt: f.nombre }));
-  SLIDES = [{ k: 'Salta Capital', icon: 'store', t: 'Más de <em>40 años</em><br>de trayectoria', p: 'Conocé nuestro local y la historia de Boom.', b: 'Conocé Boom', a: 'about' },
-    { k: 'Guía de compra', icon: 'book-open', t: 'Tu pedido en<br><em>5 pasos</em>', p: 'Elegí tu lista, armá el pedido y confirmalo.', b: 'Cómo comprar', a: 'how', img: guia && guia.fotos[0], alt: guia && guia.nombre },
-    { k: 'Envíos y pagos', icon: 'truck', t: 'Pagos<br><em>y entregas</em>', p: 'Conocé las formas de pago, envío y retiro.', b: 'Ver opciones', a: 'pay' },
-    { k: 'Opiniones', icon: 'star', t: 'Opiniones de<br><em>clientes</em>', p: 'Leé sus experiencias y compartí la tuya.', b: 'Ver opiniones', a: 'go', id: 'opiniones' }, ...cats];
-  $('#slides').innerHTML = SLIDES.map((s, i) => '<div class="banner" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + ' de ' + SLIDES.length + '">' +
-    '<div class="hero-image' + (s.img ? ' sample-photo' : '') + '"><img src="' + esc(s.img || 'img/local.webp') + '" alt="' + esc(s.img ? s.alt : 'Local de Pirotecnia Boom en Salta Capital') + '"' + (i ? ' loading="lazy"' : '') + '></div>' +
-    '<div class="hero-copy"><div class="hero-over">' + I(s.icon) + ' ' + esc(s.k) + '</div><h1>' + s.t + '</h1><p>' + esc(s.p) + '</p>' + boton(s.a, esc(s.b), '', 'btn gold', s.id || '') + '</div></div>').join('');
+  const guia = [...conFoto].sort(orden)[0], cs = categorias();
+  let lista = c.active === false ? [] : (DIS.banners || []).filter(b => b && b.active !== false);
+  if (c.pin) { const lg = lista.find(b => b.kind === 'logo') || (DIS.banners || []).find(b => b && b.kind === 'logo'); if (lg) lista = [lg, ...lista.filter(b => b !== lg)]; }
+  SLIDES = lista.map(b => {
+    const secs = b.seconds || c.seconds;
+    if (b.kind === 'logo') return { logo: true, b, k: b.label || 'Logo animado', secs };
+    let img = '', alt = '', auto = false;
+    if (b.act === 'cat') {
+      if (!cs.includes(b.target)) return null;
+      const grupo = String(b.cats || b.target).split(',').map(x => x.trim()).filter(Boolean);
+      const f = conFoto.filter(x => grupo.includes(x.categoria)).sort(orden)[0];
+      if (b.photo === 'auto') { if (!f) return null; img = f.fotos[0]; alt = f.nombre; auto = true; }
+    } else if (b.photo === 'auto' && guia) { img = guia.fotos[0]; alt = guia.nombre; auto = true; }
+    if (b.photo && b.photo !== 'auto') { img = disFoto(b.photo); alt = b.alt || b.title || b.label || ''; }
+    return { b, k: b.label || '', icon: b.icon || 'sparkles', t: disRico(b.title), p: b.description || '', cta: b.cta || '', act: b.act || 'none', id: b.act === 'cat' || b.act === 'go' ? b.target : '', url: b.url,
+      img, alt, auto, mobile: disFoto(b.mobile), fit: !!b.fit, align: b.align, art: !!b.art && !!img, secs };
+  }).filter(Boolean);
+  const n = SLIDES.length, h = heroCls();
+  $('#slides').innerHTML = SLIDES.map((s, i) => s.logo ? bannerLogo(s.b, i, n) : bannerNormal(s, i, n)).join('');
   $('#dots').innerHTML = SLIDES.map((s, i) => '<button aria-label="' + esc(s.k) + '" data-do="dot" data-id="' + i + '"><span></span></button>').join('');
-  slide = Math.min(slide, SLIDES.length - 1); pintarSlide(); autoSlide();
+  h.classList.toggle('fx-fade', c.effect === 'fade'); h.classList.toggle('fx-slide', c.effect === 'slide');
+  h.classList.toggle('solo', n < 2); h.classList.toggle('sin-flechas', c.arrows === false); h.classList.toggle('sin-puntos', c.dots === false);
+  h.classList.toggle('con-progreso', !!c.progress && n > 1 && c.auto !== false && !c.pin);
+  h.classList.toggle('intro-logo', !!(SLIDES[0] && SLIDES[0].logo));
+  slide = c.pin ? 0 : Math.min(slide, Math.max(0, n - 1)); pintarSlide(); autoSlide();
 }
 function pintarSlide() {
   Array.from($('#slides').children).forEach((el, i) => { el.inert = i !== slide; el.setAttribute('aria-hidden', String(i !== slide)); });
   Array.from($('#dots').children).forEach((d, i) => d.setAttribute('aria-pressed', String(i === slide)));
+  const h = heroCls(); if (h) h.classList.toggle('intro-visible', !!(SLIDES[slide] && SLIDES[slide].logo));
 }
+/* Un solo temporizador. Cada banner espera su tiempo completo; al tocar flechas, puntos o deslizar, se reprograma una sola vez.
+   Se frena si la página no se ve, si el carrusel está fuera de pantalla, con el mouse encima o con una ventana abierta. */
+function carruselQuieto() { const h = heroCls(); return !h || h.hidden || document.hidden || !heroVisible || panel.open || h.matches(':hover,:focus-within'); }
 function autoSlide() {
-  clearInterval(heroTimer);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  heroTimer = setInterval(() => { if (!$('#hero').hidden && !document.hidden && !panel.open && !$('#hero').matches(':hover,:focus-within')) { slide = (slide + 1) % SLIDES.length; pintarSlide(); } }, 7000);
+  clearTimeout(heroTimer); heroTimer = null;
+  const c = DIS.carousel || {}, h = heroCls(), bar = h && h.querySelector('.hero-progress i');
+  if (bar) { bar.style.transition = 'none'; bar.style.width = '0'; }
+  if (c.auto === false || c.pin || SLIDES.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches || carruselQuieto()) return;
+  const ms = segundos(SLIDES[slide]) * 1000;
+  if (bar) requestAnimationFrame(() => { bar.style.transition = 'width ' + ms + 'ms linear'; bar.style.width = '100%'; });
+  heroTimer = setTimeout(() => { heroTimer = null; if (carruselQuieto()) return; slide = (slide + 1) % SLIDES.length; pintarSlide(); autoSlide(); }, ms);
+}
+function moverSlide(d, abs) { if (!SLIDES.length) return; slide = abs ? Math.max(0, Math.min(SLIDES.length - 1, d)) : (slide + d + SLIDES.length) % SLIDES.length; pintarSlide(); autoSlide(); }
+function prepararCarrusel() {
+  const h = heroCls(); if (!h) return;
+  h.insertAdjacentHTML('beforeend', '<div class="hero-progress" aria-hidden="true"><i></i></div>');
+  ['mouseleave', 'focusout'].forEach(ev => h.addEventListener(ev, () => setTimeout(() => { if (!heroTimer) autoSlide(); }, 0)));
+  ['mouseenter', 'focusin'].forEach(ev => h.addEventListener(ev, () => { clearTimeout(heroTimer); heroTimer = null; }));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(heroTimer); heroTimer = null; } else autoSlide(); });
+  panel.addEventListener('close', () => autoSlide());
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { heroVisible = es.some(e => e.isIntersecting); if (heroVisible) { if (!heroTimer) autoSlide(); } else { clearTimeout(heroTimer); heroTimer = null; } }, { threshold: .25 }).observe(h);
+  h.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (e.target.closest('input,textarea,select')) return; e.preventDefault(); moverSlide(e.key === 'ArrowRight' ? 1 : -1); } });
 }
 
 /* ---------- Fondo de fuegos (v6) ---------- */
@@ -241,7 +305,7 @@ function cintas(p) {
   return r.length ? '<span class="ribbons">' + r.join('') + '</span>' : '';
 }
 const regional = p => p.no_salta ? '<span class="regional">' + I('map-pin-off') + '<span>No disponible en Salta Capital</span></span>' : '';
-const codigoHtml = p => '<div class="sku">Código: <b>' + esc(p.codigo) + '</b></div>';
+const codigoHtml = p => '<div class="sku">' + esc(DIS.product.sku) + ': <b>' + esc(p.codigo) + '</b></div>';
 const precioHtml = p => '<div class="cardPrice">' + (p.precio_anterior ? '<s>' + money(p.precio_anterior) + '</s>' : '') + '<strong>' + money(p.precio) + '</strong><small>' + esc(presentacion(p)) + '</small></div>';
 function filtrados() {
   const k = norm(term);
@@ -264,16 +328,16 @@ function contador(p, vista = 'card') {
 function botonAgregar(p, enDetalle = false) {
   const id = p.producto_id, ya = !!carro()[id], cls = 'btn ' + (enDetalle ? 'wide' : 'add');
   if (p.sin_stock) return '<button type="button" class="' + cls + '" disabled>Sin stock</button>';
-  const txt = ya ? (enDetalle ? 'Ver mi pedido' : 'En pedido') : (enDetalle ? 'Agregar a mi pedido' : 'Agregar');
+  const txt = ya ? (enDetalle ? 'Ver mi pedido' : 'En pedido') : esc(enDetalle ? DIS.product.cart : DIS.product.add);
   const lab = ya ? 'Ver mi pedido, ' + p.nombre : 'Agregar ' + p.nombre + ' a mi pedido';
   return '<button type="button" data-do="add" data-id="' + id + '" class="' + cls + (ya ? ' saved-item' : '') + '" aria-label="' + esc(lab) + '" title="' + esc(lab) + '">' + I(ya ? 'check' : 'shopping-cart') + '<span>' + txt + '</span></button>';
 }
 function tarjeta(p) {
   const id = p.producto_id, r = cintas(p);
   return '<article class="product' + (p.no_salta ? ' flagged' : '') + (carro()[id] ? ' in-order' : '') + '" data-item="' + id + '"><div class="photo-wrap"><button type="button" class="prodPhoto" data-do="product" data-id="' + id + '" aria-label="Detalles de ' + esc(p.nombre) + '">' + foto(p) + '</button></div>' +
-    '<div class="below-photo">' + (p.video_url ? boton('video', 'Ver video', 'circle-play', 'play-small', id) : (!r ? '<div class="group-name">' + esc(p.categoria) + '</div>' : '')) + r + '</div>' +
+    '<div class="below-photo">' + (p.video_url ? boton('video', esc(DIS.product.video), 'circle-play', 'play-small', id) : (!r && DIS.product.category !== false ? '<div class="group-name">' + esc(nombreCat(p.categoria)) + '</div>' : '')) + r + '</div>' +
     '<h3>' + esc(p.nombre) + '</h3>' + codigoHtml(p) + regional(p) + precioHtml(p) +
-    boton('product', 'Detalles del producto', '', 'detail-btn', id) + '<div class="addline">' + contador(p) + botonAgregar(p) + '</div></article>';
+    boton('product', esc(DIS.product.detail), '', 'detail-btn', id) + '<div class="addline">' + contador(p) + botonAgregar(p) + '</div></article>';
 }
 function marcar(id) {
   const t = $('.product[data-item="' + id + '"]'), p = prod(id); if (!t || !p) return;
@@ -285,12 +349,12 @@ function pintar() {
   $('#hero').hidden = !!filtro || !SLIDES.length;
   $('#clear').hidden = !term.length;
   $('#reset-filter').hidden = !filtro;
-  $('#catalog-title').textContent = term ? 'Resultados' : selected === 'Todo' ? 'Catálogo ' + titulo().toLowerCase() : selected;
-  $('#summary').textContent = l.length + ' producto' + (l.length === 1 ? '' : 's') + (term ? ' para «' + term + '»' : '') + ' · ' + titulo();
+  $('#catalog-title').textContent = term ? 'Resultados' : selected === 'Todo' ? DIS.catalog.title + ' ' + titulo().toLowerCase() : nombreCat(selected);
+  $('#summary').textContent = DIS.catalog.count === false ? titulo() : l.length + ' producto' + (l.length === 1 ? '' : 's') + (term ? ' para «' + term + '»' : '') + ' · ' + titulo();
   all('.chip').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.id === selected)));
   if (!l.length) {
     const cat = !term && selected !== 'Todo';
-    $('#products').innerHTML = '<div class="empty">' + I('search') + '<h3>' + (cat ? 'No hay productos de ' + esc(selected) + ' en la lista ' + titulo().toLowerCase() : 'No encontramos ese producto') + '</h3><p>' + (cat ? 'Podés cambiar de lista o elegir otra categoría.' : 'Probá con otro nombre o código.') + '</p>' + boton('clear', 'Ver todo el catálogo', 'layout-grid', 'btn outline') + '</div>';
+    $('#products').innerHTML = '<div class="empty">' + I('search') + '<h3>' + (cat ? 'No hay productos de ' + esc(nombreCat(selected)) + ' en la lista ' + titulo().toLowerCase() : 'No encontramos ese producto') + '</h3><p>' + (cat ? 'Podés cambiar de lista o elegir otra categoría.' : 'Probá con otro nombre o código.') + '</p>' + boton('clear', esc(DIS.catalog.reset), 'layout-grid', 'btn outline') + '</div>';
     $('#reset-filter').hidden = true; return;
   }
   if (sort === 'cat' && selected === 'Todo' && !term) {
@@ -322,7 +386,7 @@ function filtrar(c) {
 async function cambiarLista(l, silencio = false) {
   if (!['MAYORISTA', 'MINORISTA'].includes(l)) return;
   const antes = LISTA, habia = Object.keys(carro()).length, top = scrollbox.scrollTop, left = $('#cats').scrollLeft;
-  LISTA = l; $('#terms').hidden = true; $('#conditions').setAttribute('aria-expanded', 'false'); $('#conditions strong').innerHTML = 'Ver condiciones ' + I('chevron-down');
+  LISTA = l; $('#terms').hidden = true; $('#conditions').setAttribute('aria-expanded', 'false'); $('#conditions strong').innerHTML = esc(DIS.catalog.terms) + ' ' + I('chevron-down');
   ocultarTramo();
   all('.count').forEach(el => el.textContent = Object.keys(carro()).length); $('#mini-total').textContent = '';
   if (!CACHE[l]) { pintarModo(); $('#products').innerHTML = '<div class="empty"><h3>Cargando productos…</h3></div>'; }
@@ -406,7 +470,7 @@ function pintarTramo(t, anunciar) {
     premio.querySelector('.tier-title').innerHTML = sig ? '¡Ya tenés <b>' + pct + '%</b> de descuento!' : '¡Llegaste al <b>' + pct + '%</b> de descuento!';
   }
   premio.querySelector('.tier-saving').innerHTML = 'Ahorrás <strong>' + money(t.descuento) + '</strong>' + (t.ofertas ? ' en productos sin oferta.' : ' en este pedido.');
-  premio.querySelector('.tier-goal').innerHTML = sig ? '¡Seguí sumando! Te faltan <b>' + money(sig.desde - t.finDto) + '</b> para el <b>' + nf.format(sig.pct) + '%</b>.' : '¡Alcanzaste el descuento máximo de la lista mayorista!';
+  premio.querySelector('.tier-goal').innerHTML = sig ? esc(DIS.order.reward || DIS_BASE.order.reward) + ' Te faltan <b>' + money(sig.desde - t.finDto) + '</b> para el <b>' + nf.format(sig.pct) + '%</b>.' : '¡Alcanzaste el descuento máximo de la lista mayorista!';
   premio.querySelector('.tier-track i').style.width = (sig ? Math.min(t.finDto / sig.desde * 100, 100) : 100) + '%';
   if (anunciar) {
     const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('.stepper');
@@ -475,10 +539,10 @@ function paginaProducto(p) {
   const media = '<div class="product-media"><div class="detailimage"><div class="galeria" id="galeria">' + galeria + '</div>' + cintas(p) + (fotos.length ? '<span class="magnify" aria-hidden="true">' + I('zoom-in') + '</span>' : '') + '</div>' +
     (fotos.length > 1 ? '<p class="sub gal-n" id="gal-n">1 de ' + fotos.length + ' · deslizá para ver más</p>' : '') + '</div>';
   const info = '<div class="product-info"><div class="eyebrow">' + titulo() + '</div><h3 class="big">' + esc(p.nombre) + '</h3>' + codigoHtml(p) + regional(p) + precioHtml(p) +
-    reproductor(p) + '<div class="media-actions">' + boton('share', 'Compartir producto', 'share-2', 'btn outline', id) + (p.video_url && !vid ? enlace(p.video_url, 'Ver video', 'circle-play', 'btn outline') : '') + '</div>';
+    reproductor(p) + '<div class="media-actions">' + boton('share', esc(DIS.product.share), 'share-2', 'btn outline', id) + (p.video_url && !vid ? enlace(p.video_url, esc(DIS.product.video), 'circle-play', 'btn outline') : '') + '</div>';
   const extra = (p.descripcion ? '<p class="desc">' + esc(p.descripcion) + '</p>' : '') + (p.info_adicional ? '<p class="desc pre">' + esc(p.info_adicional) + '</p>' : '') +
     (T.resenas_activas !== false ? boton('opinar', '¿Ya nos compraste? Dejanos tu opinión', 'star', 'textbtn wide') : '');
-  return ['Detalles del producto',
+  return [DIS.product.detail,
     '<div class="detail-layout' + (vid ? ' with-video' : '') + '">' + media + info + (vid ? '</div><div class="specs">' + specs + '</div>' : '<div class="specs">' + specs + '</div></div>') + '</div>' + extra,
     '<div class="item-controls"><div class="between itemqty">' + contador(p, 'detail') + '<strong id="item-subtotal">' + money(p.precio * (step[id] || carro()[id] || 1)) + '</strong></div>' + botonAgregar(p, true) + '</div>'];
 }
@@ -487,7 +551,7 @@ function paginaZoom(p, n) {
   return [p.nombre, '<div class="full-picture"><button type="button" data-do="magnify" aria-label="Acercar o alejar imagen" aria-pressed="false"><img src="' + esc(f) + '" alt="' + esc(p.nombre) + '"></button></div>', boton('back', 'Volver al producto', 'chevron-left', 'btn outline wide')];
 }
 function paginaVideo(p) {
-  return ['Ver video', '<h3 class="movie-title">' + esc(p.nombre) + '</h3>' + codigoHtml(p) + (ytId(p.video_url) ? reproductor(p, true) + '<p class="sub">Si el reproductor no carga, abrí el video en YouTube.</p>' : '<p>El video de este producto se abre en otra pestaña.</p>'),
+  return [DIS.product.video, '<h3 class="movie-title">' + esc(p.nombre) + '</h3>' + codigoHtml(p) + (ytId(p.video_url) ? reproductor(p, true) + '<p class="sub">Si el reproductor no carga, abrí el video en YouTube.</p>' : '<p>El video de este producto se abre en otra pestaña.</p>'),
     enlace(linkVideo(p), ytId(p.video_url) ? 'Abrir en YouTube' : 'Abrir el video', 'external-link', 'btn outline wide') + boton('back', 'Volver', 'chevron-left', 'textbtn wide')];
 }
 
@@ -523,7 +587,7 @@ function textoProducto(p) {
 }
 function paginaCompartir(p) {
   const txt = textoProducto(p) + '\n' + linkProducto(p);
-  return ['Compartir producto', '<p>El enlace abre ' + esc(p.nombre) + ' en la lista ' + titulo().toLowerCase() + '.</p><textarea class="input copytext" id="copytext" readonly rows="5">' + esc(txt) + '</textarea><p class="sub" id="copyresult" role="status"></p>',
+  return [DIS.product.share, '<p>El enlace abre ' + esc(p.nombre) + ' en la lista ' + titulo().toLowerCase() + '.</p><textarea class="input copytext" id="copytext" readonly rows="5">' + esc(txt) + '</textarea><p class="sub" id="copyresult" role="status"></p>',
     '<div class="actions">' + boton('copy', 'Copiar', 'copy', 'btn outline') + enlace('https://wa.me/?text=' + encodeURIComponent(txt), 'WhatsApp', 'wa', 'btn chat') + '</div>'];
 }
 async function compartir(id) {
@@ -550,10 +614,10 @@ function cuenta(t) {
 }
 function paginaCarro() {
   const t = totales();
-  if (!t.lines.length) return ['Mi pedido', '<div class="empty">' + I('shopping-cart') + '<h3>Tu pedido está vacío</h3><p>Estás en la lista ' + titulo().toLowerCase() + '. Cada lista guarda su propio pedido.</p></div>', boton('browse', 'Ver catálogo', 'layout-grid', 'btn wide')];
-  return ['Mi pedido', '<div class="between topcart"><div class="eyebrow">' + titulo() + ' · ' + t.lines.length + (t.lines.length === 1 ? ' producto' : ' productos') + '</div>' + boton('empty', 'Vaciar', 'trash-2', 'textbtn') + '</div>' + progreso(t) +
+  if (!t.lines.length) return [DIS.order.label, '<div class="empty">' + I('shopping-cart') + '<h3>Tu pedido está vacío</h3><p>Estás en la lista ' + titulo().toLowerCase() + '. Cada lista guarda su propio pedido.</p></div>', boton('browse', 'Ver catálogo', 'layout-grid', 'btn wide')];
+  return [DIS.order.label, '<div class="between topcart"><div class="eyebrow">' + titulo() + ' · ' + t.lines.length + (t.lines.length === 1 ? ' producto' : ' productos') + '</div>' + boton('empty', 'Vaciar', 'trash-2', 'textbtn') + '</div>' + progreso(t) +
     t.lines.map(({ p, q, sum }) => '<div class="cartline" data-item="' + p.producto_id + '"><img src="' + esc(p.fotos && p.fotos[0] ? p.fotos[0] : 'img/logo.png') + '" alt=""><div class="lineinfo"><b>' + esc(p.nombre) + '</b><small>' + money(p.precio) + ' · ' + esc(presentacion(p).toLowerCase()) + (p.es_oferta ? ' · <span class="ofl">Oferta</span>' : '') + (p.no_salta ? ' · No disponible en Salta Capital' : '') + '</small><div class="row">' + contador(p, 'basket') + '<button type="button" class="iconbtn" data-do="remove" data-id="' + p.producto_id + '" aria-label="Quitar ' + esc(p.nombre) + '">' + I('trash-2') + '</button></div></div><strong>' + money(sum) + '</strong></div>').join('') +
-    cuenta(t) + '<p class="sub">Los importes finales los confirma el sistema al registrar el pedido. El envío y el pago se coordinan por WhatsApp.</p>',
+    cuenta(t) + (DIS.order.note ? '<p class="sub">' + esc(DIS.order.note) + '</p>' : ''),
   '<button type="button" class="btn wide" data-do="checkout" ' + (t.falta || t.sinStock ? 'disabled' : '') + '>Continuar con mis datos</button>' + boton('close', 'Seguir viendo productos', '', 'textbtn wide')];
 }
 
@@ -574,7 +638,7 @@ function errorDni(raw) {
 function paginaDatos() {
   const t = totales();
   const campo = (k, label, ph, opts = {}) => '<label class="field" for="' + k + '">' + label + '<span class="required">Obligatorio</span></label><input class="input" type="text" id="' + k + '" ' + (opts.modo ? 'inputmode="' + opts.modo + '"' : '') + ' autocomplete="' + (opts.ac || 'off') + '" maxlength="' + (opts.max || 80) + '" placeholder="' + ph + '" required aria-required="true" aria-describedby="err-' + k + '" value="' + esc(draft[k]) + '"><small class="error" id="err-' + k + '" role="alert"></small>';
-  return ['Tus datos', '<div class="eyebrow">Paso 4 de 5</div><h3 class="big">Tus datos</h3><p>Con estos datos registramos tu pedido y te contactamos por WhatsApp para confirmarlo.</p>' +
+  return ['Tus datos', '<div class="eyebrow">Paso 4 de 5</div><h3 class="big">Tus datos</h3>' + (DIS.order.data ? '<p>' + esc(DIS.order.data) + '</p>' : '') + '' +
     '<form id="checkout-form" novalidate autocomplete="on"><div class="quien" role="radiogroup" aria-label="¿Ya compraste antes?"><button type="button" role="radio" data-do="quien" data-id="1" aria-checked="' + (NUEVO === true) + '">Soy cliente nuevo</button><button type="button" role="radio" data-do="quien" data-id="0" aria-checked="' + (NUEVO === false) + '">Ya soy cliente</button></div><small class="error" id="err-quien" role="alert"></small>' +
     '<div id="alta" ' + (NUEVO ? '' : 'hidden') + '>' + campo('nombre', 'Nombre y apellido', 'Nombre completo', { ac: 'name' }) + campo('celular', 'Celular con WhatsApp', 'Código de área y número', { modo: 'tel', ac: 'tel', max: 23 }) + '</div>' +
     campo('dni', 'DNI', 'Solo números', { modo: 'numeric', max: 14 }) + '<div id="dni-ayuda"></div>' +
@@ -613,6 +677,7 @@ function marcarError(campo, msg) {
 }
 async function registrar() {
   if (overlay?.tipo !== 'checkout' || enviando) return;
+  if (DIS_PREVIA) { $('#checkout-error').innerHTML = callout('<b>Vista previa del diseño</b><p>En la vista previa no se registran pedidos.</p>', 'soft'); return; }
   const t = totales(); if (t.falta || !t.lines.length || t.sinStock) { volver(); return; }
   const nombre = $('#nombre') ? $('#nombre').value.trim() : '', cel = $('#celular') ? $('#celular').value.trim() : '', raw = $('#dni').value;
   const errores = {};
@@ -661,7 +726,7 @@ function mensajeWhatsApp(u) {
   return 'Hola! Registré el pedido *' + u.r.numero + '* en la web (' + (u.lista === 'MINORISTA' ? 'minorista' : 'mayorista') + ').' + (lineas ? '\n\n*Detalle:*\n' + lineas : '') + '\n\n' + tot + '\n\nNombre: ' + (u.nombre || (u.det && u.det.nombre) || '') + (u.cel ? '\nCelular: ' + u.cel : '') + (u.nota ? '\nComentario: ' + u.nota : '');
 }
 function paginaListo() {
-  const u = ultimo; if (!u) return ['Mi pedido', ''];
+  const u = ultimo; if (!u) return [DIS.order.label, ''];
   const vence = u.r.vence_at ? new Date(u.r.vence_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   return ['Pedido registrado', '<div class="success"><span>' + I('circle-check') + '</span><h3>Pedido ' + esc(u.r.numero) + ' registrado</h3><p>' + (u.lista === 'MINORISTA' ? 'Minorista' : 'Mayorista') + ' · Total ' + money(u.r.total) + '</p></div>' +
     (u.r.cambios || []).filter(c => c !== 'Pedido ya registrado.').map(c => callout(esc(c), 'soft')).join('') +
@@ -672,35 +737,22 @@ function paginaListo() {
 /* ---------- Ayuda ---------- */
 function preguntas() {
   const mm = Number(T.minimo_mayorista) || 0, mi = Number(T.minimo_minorista) || 0, dm = ((T.descuentos_listas || {}).MAYORISTA || []);
-  const q = [
-    ['¿Tengo que crear una cuenta?', 'No. Para ver el catálogo y armar un pedido no hace falta una cuenta.'],
-    ['¿Cuál es la compra mínima?', [mm ? 'Mayorista: ' + money(mm) + (T.minimo_mayorista_incluye_ofertas ? ', incluyendo las ofertas.' : ', sin contar las ofertas.') : '', mi ? 'Minorista: ' + money(mi) + ', sin contar las ofertas.' : ''].filter(Boolean).join(' ') || 'No hay compra mínima.'],
-    ['¿Cómo funcionan los descuentos?', dm.length ? 'En Mayorista se aplica el porcentaje del tramo alcanzado sobre los productos sin oferta: ' + dm.map(d => nf.format(d.porcentaje) + '% desde ' + money(d.desde)).join(', ') + '. Los tramos no se acumulan y las ofertas no reciben descuento.' : 'Por el momento no hay descuentos por monto.'],
-    ['¿Cómo pago?', 'Con efectivo, transferencia o todas las tarjetas. El pago se coordina por WhatsApp después de que Boom confirma el pedido. La web no procesa pagos.'],
-    ['¿Cómo se coordina la entrega?', 'Podés retirar en Salta Capital o pedir envío. Indicalo en el comentario. La cobertura, el costo y el plazo se confirman por WhatsApp según el destino.'],
-    ['¿Qué datos necesito?', 'Nombre y apellido, celular con WhatsApp y DNI, que es obligatorio. El CUIT no reemplaza al DNI.'],
-    ['¿Cuánto dura la reserva de precio?', 'Al registrar el pedido, el precio queda reservado por ' + plazo() + ' horas. Si no se confirma a tiempo, el pedido vence.'],
-    ['¿Cómo corrijo mi pedido?', 'Antes de registrarlo, en «Mi pedido» podés cambiar cantidades o quitar productos. Si ya lo registraste, escribinos por WhatsApp con el número del pedido.'],
-    ['¿Qué pasa si cambio de lista?', 'Cada lista guarda su propio pedido en este dispositivo. Al volver a la otra lista, recuperás lo que habías elegido.'],
-    ['¿Cómo veo más información de un producto?', 'Tocá «Detalles del producto» para ver la foto, el código, la presentación y la disponibilidad.']];
-  if (PROD.some(p => p.no_salta)) q.push(['¿Qué significa «No disponible en Salta»?', 'Son productos que no se pueden vender en la provincia de Salta. Se pueden pedir para otros destinos según las restricciones de cada lugar.']);
-  return q;
+  const auto = {
+    minimos: [mm ? 'Mayorista: ' + money(mm) + (T.minimo_mayorista_incluye_ofertas ? ', incluyendo las ofertas.' : ', sin contar las ofertas.') : '', mi ? 'Minorista: ' + money(mi) + ', sin contar las ofertas.' : ''].filter(Boolean).join(' ') || 'No hay compra mínima.',
+    descuentos: dm.length ? 'En Mayorista se aplica el porcentaje del tramo alcanzado sobre los productos sin oferta: ' + dm.map(d => nf.format(d.porcentaje) + '% desde ' + money(d.desde)).join(', ') + '. Los tramos no se acumulan y las ofertas no reciben descuento.' : 'Por el momento no hay descuentos por monto.',
+    plazo: String(plazo()), minimo_mayorista: money(mm), minimo_minorista: money(mi) };
+  const fill = s => esc(s).replace(/\{(minimos|descuentos|plazo|minimo_mayorista|minimo_minorista)\}/g, (_, k) => auto[k]);
+  return (DIS.faq || []).filter(f => f && f.q && f.a && f.active !== false && (f.auto !== 'no_salta' || PROD.some(p => p.no_salta))).map(f => [esc(f.q), fill(f.a)]);
 }
-const PASOS = [
-  ['Elegí una modalidad', 'Mayorista por display o Minorista por unidad. Revisá el mínimo y la presentación de cada producto.'],
-  ['Buscá y agregá productos', 'Filtrá por categoría o escribí un nombre o código. Elegí la cantidad y tocá «Agregar».'],
-  ['Revisá tu pedido', 'Confirmá cantidades, mínimo de compra, ofertas y descuentos en «Mi pedido».'],
-  ['Completá tus datos', 'Nombre y apellido, celular con WhatsApp y DNI, que es obligatorio. Podés agregar un comentario.'],
-  ['Confirmá por WhatsApp', 'Registrar el pedido es el primer paso. Después enviás el mensaje y Boom confirma el stock, el pago y la entrega.']];
-const horarios = () => T.horarios ? esc(T.horarios) : 'Consultá los horarios por WhatsApp';
+const horarios = () => { const h = DIS.hours; if (h && h.active) { const r = (h.rows || []).filter(x => x && x.days && x.hours).map(x => esc(x.days) + ': ' + esc(x.hours)).join(' · '); if (r) return r + (h.note ? ' · ' + esc(h.note) : ''); } return T.horarios ? esc(T.horarios) : esc(DIS.contact.text || DIS_BASE.contact.text); };
 function dialogo(tipo, id) {
   switch (tipo) {
     case 'menu': return ['Menú', fila('home', 'store', 'Inicio y catálogo') + fila('categories', 'layout-grid', 'Todas las categorías') + fila('how', 'book-open', 'Cómo comprar') + fila('pay', 'wallet', 'Envíos y pagos') + fila('about', 'user', 'Nosotros') + fila('go', 'star', 'Opiniones', '', 'opiniones') + fila('branches', 'map-pin', 'Sucursales') + fila('go', 'map-pin', 'Dónde estamos', '', 'ubicacion') + fila('faq', 'circle-help', 'Preguntas frecuentes') + fila('contact', 'wa', 'Contacto') + fila('privacy', 'shield-check', 'Privacidad')];
     case 'categories': return ['Todas las categorías', '<div class="eyebrow">' + titulo() + '</div><h3 class="big">Categorías</h3>' + categorias().map(c => {
       const n = PROD.filter(p => c === 'Todo' || (c === 'Ofertas' ? p.es_oferta : catsDe(p).includes(c))).length;
-      return fila('cat', selected === c ? 'circle-check' : c === 'Ofertas' ? 'flame' : 'layout-grid', esc(c), n + (n === 1 ? ' producto' : ' productos'), c);
+      return fila('cat', selected === c ? 'circle-check' : c === 'Ofertas' ? 'flame' : 'layout-grid', esc(nombreCat(c)), n + (n === 1 ? ' producto' : ' productos'), c);
     }).join(''), boton('up', 'Volver arriba', 'chevron-up', 'btn outline wide')];
-    case 'product': { const p = prod(id); return p ? paginaProducto(p) : ['Detalles del producto', '<p>Este producto no está disponible en la lista ' + titulo().toLowerCase() + '.</p>']; }
+    case 'product': { const p = prod(id); return p ? paginaProducto(p) : [DIS.product.detail, '<p>Este producto no está disponible en la lista ' + titulo().toLowerCase() + '.</p>']; }
     case 'zoom': { const [pi, n] = String(id).split(':'); const p = prod(pi); return p ? paginaZoom(p, Number(n) || 0) : ['Foto', '']; }
     case 'video': { const p = prod(id); return p ? paginaVideo(p) : ['Ver video', '']; }
     case 'branches': return paginaSucursales();
@@ -710,21 +762,23 @@ function dialogo(tipo, id) {
     case 'checkout': return paginaDatos();
     case 'success': return paginaListo();
     case 'empty': return ['Vaciar pedido', '<p>¿Querés quitar todos los productos de la lista ' + titulo().toLowerCase() + '? El pedido de la otra lista queda igual.</p>', boton('confirmempty', 'Vaciar este pedido', 'trash-2', 'btn wide') + boton('back', 'Cancelar', '', 'textbtn wide')];
-    case 'about': return ['Nosotros', '<div class="eyebrow">Pirotecnia Boom</div><h3 class="big">Más de 40 años de trayectoria</h3><img class="store-photo" src="img/local.webp" alt="Fachada del local de Pirotecnia Boom en Salta Capital"><h3>Un local para conocernos</h3><p>Somos una empresa salteña con más de cuatro décadas en el rubro. Atendemos a clientes mayoristas y minoristas en Salta Capital.</p>' +
+    case 'about': return ['Nosotros', '<div class="eyebrow">' + esc(DIS.about.kicker) + '</div><h3 class="big">' + esc(DIS.about.title) + '</h3>' + fotosNosotros() + (DIS.about.subtitle ? '<h3>' + esc(DIS.about.subtitle) + '</h3>' : '') + (DIS.about.body ? '<p>' + disRico(DIS.about.body) + '</p>' : '') +
       caja('map-pin', esc(direccion()), '<p>Salta Capital</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')) +
-      fila('branches', 'store', 'Sucursales', 'Fotos, direcciones y cómo llegar') + filaLink(waSaludo(), 'wa', esc(telLindo()), horarios()) + (instagram() ? filaLink(instagram(), 'camera', 'Instagram', 'Redes oficiales de Boom') : '') + fila('go', 'star', 'Opiniones de clientes', 'Google y opiniones de la web', 'opiniones')];
-    case 'how': return ['Cómo comprar', '<div class="eyebrow">Guía de compra</div><h3 class="big">Tu pedido en 5 pasos</h3><p>No necesitás una cuenta. El pedido se registra en la web y se confirma por WhatsApp.</p>' +
+      fila('branches', 'store', 'Sucursales', 'Fotos, direcciones y cómo llegar') + filaLink(waSaludo(), 'wa', esc(telLindo()), horarios()) + (instagram() ? filaLink(instagram(), 'camera', 'Instagram', 'Redes oficiales de Boom') : '') + redesFilas() + fila('go', 'star', 'Opiniones de clientes', 'Google y opiniones de la web', 'opiniones')];
+    case 'how': return ['Cómo comprar', '<div class="eyebrow">Guía de compra</div><h3 class="big">' + esc(String(DIS.how.title || '').replace('{pasos}', pasos().length)) + '</h3>' + (DIS.how.intro ? '<p>' + esc(DIS.how.intro) + '</p>' : '') +
       caja('shopping-basket', 'Antes de empezar', (Number(T.minimo_mayorista) ? par('Mayorista', money(T.minimo_mayorista) + ' mínimo') : '') + (Number(T.minimo_minorista) ? par('Minorista', money(T.minimo_minorista) + ' mínimo') : '') + '<p class="sub">' + (T.minimo_mayorista_incluye_ofertas ? 'En Mayorista las ofertas cuentan para el mínimo; en Minorista, no.' : 'Las ofertas no cuentan para el mínimo.') + '</p>') +
-      PASOS.map(([h, p], i) => '<div class="guide"><span class="circle">' + (i + 1) + '</span><div><b>' + h + '</b><p>' + p + '</p></div></div>').join('') +
+      pasos().map(([h, p], i) => '<div class="guide"><span class="circle">' + (i + 1) + '</span><div><b>' + esc(h) + '</b><p>' + esc(p) + '</p></div></div>').join('') +
       callout('<b>Registrar no es confirmar</b><p>Al registrar, tu pedido recibe un número y el precio queda reservado por ' + plazo() + ' horas. Si no se confirma a tiempo, el pedido vence.</p>'), boton('browse', 'Ir al catálogo', 'layout-grid', 'btn wide')];
     case 'faq': return ['Preguntas frecuentes', '<div class="faqs">' + preguntas().map(([q, a]) => '<details><summary>' + q + I('chevron-down') + '</summary><p>' + a + '</p></details>').join('') + '</div>', boton('how', 'Cómo comprar', 'book-open', 'btn outline wide')];
-    case 'pay': return ['Envíos y pagos', '<div class="eyebrow">Atención al cliente</div><h3 class="big">Pagos y entregas</h3><p>Antes de pagar, esperá la confirmación de Boom por WhatsApp.</p>' +
-      caja('wallet', 'Medios de pago', '<div class="payments"><span>' + I('banknote') + 'Efectivo</span><span>' + I('landmark') + 'Transferencia</span><span>' + I('credit-card') + 'Todas las tarjetas</span></div><p>La web no procesa pagos.</p>') +
-      caja('truck', 'Envíos', '<b>¿Hay cobertura en mi localidad?</b><p>La disponibilidad depende del destino y de las restricciones de cada lugar.</p><b>¿Cuánto cuesta y cuándo llega?</b><p>El costo y el plazo se confirman por WhatsApp según la localidad.</p>') +
-      caja('store', 'Retiro en Salta Capital', '<p>' + esc(direccion()) + '. Coordiná el horario antes de acercarte.</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')), boton('faq', 'Preguntas frecuentes', 'circle-help', 'btn outline wide')];
+    case 'pay': { const y = DIS.pay, ic = ['banknote', 'landmark', 'credit-card']; return ['Envíos y pagos', '<div class="eyebrow">Atención al cliente</div><h3 class="big">' + esc(y.title) + '</h3>' + (y.intro ? '<p>' + esc(y.intro) + '</p>' : '') +
+      caja('wallet', 'Medios de pago', '<div class="payments">' + String(y.methods || '').split('\n').map(x => x.trim()).filter(Boolean).map((x, i) => '<span>' + I(ic[i] || 'wallet') + esc(x) + '</span>').join('') + '</div>' + (y.note ? '<p>' + esc(y.note) + '</p>' : '')) +
+      caja('truck', esc(y.shipping), (y.coverage ? '<b>' + esc(y.coverage) + '</b>' : '') + (y.coverageBody ? '<p>' + esc(y.coverageBody) + '</p>' : '') + (y.cost ? '<b>' + esc(y.cost) + '</b>' : '') + (y.costBody ? '<p>' + esc(y.costBody) + '</p>' : '')) +
+      caja('store', esc(y.pickup), '<p>' + esc(direccion()) + '.' + (y.pickupBody ? ' ' + esc(y.pickupBody) : '') + '</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')), boton('faq', 'Preguntas frecuentes', 'circle-help', 'btn outline wide')]; }
     case 'contact': return ['Contacto', caja('wa', 'WhatsApp', '<h3>' + esc(telLindo()) + '</h3><p>' + horarios() + '.</p>' + boton('copyphone', 'Copiar número', 'copy', 'btn outline') + '<p class="sub" id="copyresult" role="status"></p>') +
-      caja('map-pin', 'Salta Capital', '<p>' + esc(direccion()) + '</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')) + fila('go', 'map-pin', 'Ver el mapa en la página', '', 'ubicacion') + fila('branches', 'store', 'Sucursales') + (instagram() ? filaLink(instagram(), 'camera', 'Instagram') : ''), enlace(waSaludo(), 'Abrir WhatsApp', 'wa', 'btn chat wide')];
-    case 'privacy': return ['Privacidad', '<h3>Datos de tu pedido</h3><p>Usamos tu nombre, tu celular y tu DNI solo para registrar el pedido, identificarte como cliente y contactarte por WhatsApp. No los publicamos ni los compartimos con terceros.</p><h3>Opiniones</h3><p>Las opiniones que dejás en la página se publican con el nombre que escribas. Boom puede ocultar las que no respeten las reglas.</p><h3>Estadísticas</h3><p>El sitio cuenta visitas de forma anónima, sin datos personales, para saber qué productos interesan más.</p><h3>Enlaces externos</h3><p>Google Maps, Instagram y WhatsApp aplican sus propias condiciones.</p>'];
+      caja('map-pin', 'Salta Capital', '<p>' + esc(direccion()) + '</p>' + enlace(linkLlegar(), 'Cómo llegar', 'navigation', 'btn')) + fila('go', 'map-pin', 'Ver el mapa en la página', '', 'ubicacion') + fila('branches', 'store', 'Sucursales') + (instagram() ? filaLink(instagram(), 'camera', 'Instagram') : '') + redesFilas(), enlace(waSaludo(), 'Abrir WhatsApp', 'wa', 'btn chat wide')];
+    case 'privacy': return ['Privacidad', (DIS.privacy || []).filter(x => x && (x.label || x.body)).map(x => (x.label ? '<h3>' + esc(x.label) + '</h3>' : '') + (x.body ? '<p>' + esc(x.body) + '</p>' : '')).join('')];
+    case 'safety': return [DIS.safety.title || 'Información preventiva', '<p>' + disRico(DIS.safety.body) + '</p>'];
+    case 'notice': { const n = (DIS.notices || [])[Number(id)]; return n ? [n.title || 'Aviso', '<p>' + disRico(n.body) + '</p>'] : ['Aviso', '']; }
     default: return ['Pirotecnia Boom', ''];
   }
 }
@@ -734,9 +788,10 @@ function estrellasHtml(v) { return '<span class="bo-stars" role="img" aria-label
 function pintarOpinionesGoogle() {
   // Sin números cargados a mano: el puntaje y la cantidad de opiniones los muestra Google en el mapa, siempre al día
   const p = pid();
-  $('#google-box').innerHTML = p ? '<div class="bo-card bo-rating-card"><div class="bo-rating"><div class="bo-rating-copy"><b>Opiniones en Google</b><span class="sub">El puntaje y la cantidad de opiniones al día los ves en el mapa de Google.</span></div><span class="bo-gmark" aria-hidden="true">' + I('google') + '</span></div>' +
-    '<div class="bo-actions"><a class="bo-cta bo-outline" href="https://search.google.com/local/reviews?placeid=' + p + '" target="_blank" rel="noopener">Ver opiniones</a><a class="bo-cta" href="https://search.google.com/local/writereview?placeid=' + p + '" target="_blank" rel="noopener">Dejá tu reseña en Google</a></div></div>' : '';
-  $('#review-form').hidden = T.resenas_activas === false;
+  $('#google-box').innerHTML = p && DIS.reviews.google !== false ? '<div class="bo-card bo-rating-card"><div class="bo-rating"><div class="bo-rating-copy"><b>Opiniones en Google</b><span class="sub">El puntaje y la cantidad de opiniones al día los ves en el mapa de Google.</span></div><span class="bo-gmark" aria-hidden="true">' + I('google') + '</span></div>' +
+    '<div class="bo-actions"><a class="bo-cta bo-outline" href="https://search.google.com/local/reviews?placeid=' + p + '" target="_blank" rel="noopener">' + esc(DIS.reviews.view) + '</a><a class="bo-cta" href="https://search.google.com/local/writereview?placeid=' + p + '" target="_blank" rel="noopener">' + esc(DIS.reviews.post) + '</a></div></div>' : '';
+  $('#review-form').hidden = T.resenas_activas === false || DIS.reviews.write === false;
+  $('#web-rating').hidden = $('#reviews').hidden = DIS.reviews.local === false;
 }
 async function cargarOpiniones() {
   try { const { data, error } = await sb.rpc('resenas_publicas'); if (!error && data) { OP = data; pintarOpiniones(); } } catch (e) { }
@@ -757,6 +812,7 @@ function prepararOpiniones() {
   rs.forEach(el => el.addEventListener('change', marcar));
   $('#review-form').addEventListener('submit', async e => {
     e.preventDefault(); const msg = $('#rv-msg'), nom = $('#rv-nombre'), ok = $('#rv-ok');
+    if (DIS_PREVIA) { msg.textContent = 'Vista previa del diseño: no se envían opiniones.'; return; }
     if (!ESTRELLAS) { msg.textContent = 'Elegí de una a cinco estrellas.'; rs[0].focus(); return; }
     if (nom.value.trim().length < 2) { msg.textContent = 'Escribí tu nombre.'; nom.focus(); return; }
     ok.disabled = true; msg.textContent = '';
@@ -775,7 +831,7 @@ function visitante() { try { let v = localStorage.getItem('pb_vis'); if (!v) { v
 function dispositivo() { const w = Math.min(screen.width, innerWidth); return /iPad|Tablet/i.test(navigator.userAgent) || (w >= 600 && w < 1024 && 'ontouchstart' in window) ? 'tablet' : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'celular' : 'pc'; }
 const VISTAS = new Set();
 function visita(tipo, extra = {}) {
-  if (!PRODUCCION) return;
+  if (!PRODUCCION || DIS_PREVIA) return;
   const k = tipo + ':' + (extra.producto_id || extra.categoria || ''); if (VISTAS.has(k)) return; VISTAS.add(k);
   try { sb.rpc('registrar_visita', { p: { tipo, visitante: visitante(), lista: LISTA, dispositivo: dispositivo(), ...extra } }).then(() => { }, () => { }); } catch (e) { }
 }
@@ -799,7 +855,7 @@ function accion(b) {
     case 'clear': filtrar('Todo'); $('#search').focus({ preventScroll: true }); break;
     case 'go': ir(id); break;
     case 'reload': CACHE = {}; cambiarLista(LISTA, true); break;
-    case 'conditions': { const t = $('#terms'); t.hidden = !t.hidden; $('#conditions').setAttribute('aria-expanded', String(!t.hidden)); $('#conditions strong').innerHTML = (t.hidden ? 'Ver condiciones' : 'Ocultar condiciones') + ' ' + I('chevron-down'); break; }
+    case 'conditions': { const t = $('#terms'); t.hidden = !t.hidden; $('#conditions').setAttribute('aria-expanded', String(!t.hidden)); $('#conditions strong').innerHTML = (t.hidden ? esc(DIS.catalog.terms) : 'Ocultar condiciones') + ' ' + I('chevron-down'); break; }
     case 'prevcats': case 'morecats': { const el = $('#cats'); el.scrollTo({ left: el.scrollLeft + (a === 'morecats' ? 1 : -1) * el.clientWidth * .75, behavior: suave() }); break; }
     case 'video': abrir('video', id); break;
     case 'zoom': abrir('zoom', id + ':' + (b.dataset.n || 0)); break;
@@ -807,8 +863,8 @@ function accion(b) {
     case 'branches': abrir('branches'); sucCargar(); break;
     case 'sucrecargar': sucCargar(); break;
     case 'sucfoto': { const al = $('.branch-album'); if (al) al.scrollLeft = Number(id) * al.clientWidth; break; }
-    case 'dot': slide = Number(id); pintarSlide(); autoSlide(); break;
-    case 'slide': slide = (slide + Number(id) + SLIDES.length) % SLIDES.length; pintarSlide(); autoSlide(); break;
+    case 'dot': moverSlide(Number(id), true); break;
+    case 'slide': moverSlide(Number(id)); break;
     case 'close': cerrarPanel(); break;
     case 'back': volver(); break;
     case 'less': case 'more': cambiarCantidad(b, a === 'less' ? -1 : 1); break;
@@ -850,18 +906,116 @@ window.addEventListener('hashchange', () => { if (location.hash === '#sucursales
 document.addEventListener('focusin', e => { if (e.target.matches('#scroll input:not([type=radio]), #scroll textarea')) document.body.classList.add('teclado'); });
 document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches('#scroll input:not([type=radio]), #scroll textarea')) document.body.classList.remove('teclado'); }, 50));
 { let tc; $('#hero').addEventListener('touchstart', e => tc = e.touches[0], { passive: true });
-  $('#hero').addEventListener('touchend', e => { if (!tc) return; const dx = e.changedTouches[0].pageX - tc.pageX, dy = e.changedTouches[0].pageY - tc.pageY; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { slide = (slide + SLIDES.length + (dx > 0 ? -1 : 1)) % SLIDES.length; pintarSlide(); autoSlide(); } tc = null; }, { passive: true }); }
+  $('#hero').addEventListener('touchend', e => { if (!tc) return; const dx = e.changedTouches[0].pageX - tc.pageX, dy = e.changedTouches[0].pageY - tc.pageY; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) moverSlide(dx > 0 ? -1 : 1); tc = null; }, { passive: true }); }
+
+/* ---------- Diseño de Página: textos, colores y bloques que maneja el panel ---------- */
+const pasos = () => ((DIS.how && DIS.how.items) || []).filter(x => x && x.label).map(x => [x.label, x.body || '']);
+function fotosNosotros() {
+  const fs = (DIS.gallery || []).filter(g => g && disFoto(g.photo));
+  if (!fs.length) return '';
+  if (fs.length === 1) return '<img class="store-photo" src="' + esc(disFoto(fs[0].photo)) + '" alt="' + esc(fs[0].caption || 'Pirotecnia Boom') + '">';
+  return '<div class="branch-album about-album">' + fs.map((g, i) => '<figure><img src="' + esc(disFoto(g.photo)) + '" alt="' + esc(g.caption || 'Pirotecnia Boom') + '"' + (i ? ' loading="lazy"' : '') + '>' + (g.caption ? '<figcaption>' + esc(g.caption) + '</figcaption>' : '') + '</figure>').join('') + '</div>';
+}
+function redes() { const ig = instagram(); return (DIS.social || []).filter(r => r && r.label && disUrl(r.url) && disUrl(r.url) !== ig); }
+const redesFilas = () => redes().map(r => filaLink(disUrl(r.url), /instagram/i.test(r.url) ? 'camera' : /wa\.me|whatsapp/i.test(r.url) ? 'wa' : 'external-link', esc(r.label))).join('');
+function textoEn(el, viejo, nuevo) {
+  if (!el || nuevo == null) return;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { const t = n.nodeValue.trim(); if (t) { if (t !== nuevo) n.nodeValue = n.nodeValue.replace(t, nuevo); el.dataset.txt = nuevo; return; } }
+}
+const ponerTexto = (sel, campo) => { const el = typeof sel === 'string' ? $(sel) : sel; if (el) textoEn(el, null, campo); };
+function cssDiseno() {
+  const c = DIS.colors || {}, b = DIS_BASE.colors, l = DIS.look || {}, k = DIS.catalog || {}, r = [];
+  const hex = v => /^#[0-9a-f]{6}$/i.test(String(v || ''));
+  const vars = [];
+  if (hex(c.red) && c.red !== b.red) vars.push('--red:' + c.red, '--ruby:' + c.red, '--hot:' + c.red);
+  if (hex(c.burg) && c.burg !== b.burg) vars.push('--burg:' + c.burg, '--brandy:' + c.burg);
+  if (hex(c.gold) && c.gold !== b.gold) vars.push('--gold:' + c.gold);
+  if (hex(c.ink) && c.ink !== b.ink) vars.push('--ink:' + c.ink);
+  if (hex(c.paper) && c.paper !== b.paper) vars.push('--paper:' + c.paper);
+  if (vars.length) r.push(':root{' + vars.join(';') + '}');
+  if (hex(c.paper) && c.paper !== b.paper) r.push('body,.app{background:' + c.paper + '}');
+  const fuentes = { Inter: 'Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif', sistema: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif', Arial: 'Arial,Helvetica,sans-serif', Georgia: 'Georgia,"Times New Roman",serif' };
+  if (l.font && l.font !== 'Inter' && fuentes[l.font]) r.push(':root,body,button,input,select,textarea{font-family:' + fuentes[l.font] + '}');
+  const tam = Number(l.size); if (tam >= 14 && tam <= 19 && tam !== 16) r.push(':root{font-size:' + tam + 'px}');
+  const red = Number(l.round); if (red > 0 && red <= 28) r.push('.product,.hero,.block,.bo-card,.branch-card,.btn,.chip,.mode,.conditions,.search{border-radius:' + red + 'px}');
+  if (l.water === false) r.push('.ghostbrand{display:none!important}');
+  if (l.sparks === false) r.push('.brand-pattern{display:none!important}');
+  const luz = Number(l.light); if (l.sparks !== false && luz >= 20 && luz < 100) r.push('.brand-pattern{opacity:' + (luz / 100) + '}');
+  const w = Number(k.wide), m = Number(k.small);
+  if (w >= 3 && w <= 6 && w !== 6) r.push('@media (min-width:1101px){.grid{grid-template-columns:repeat(' + w + ',minmax(0,1fr))}}');
+  if (m >= 1 && m <= 2 && m !== 2) r.push('@media (max-width:620px){.grid{grid-template-columns:repeat(' + m + ',minmax(0,1fr))}}');
+  let st = $('#dis-css'); if (!r.length) { if (st) st.remove(); return; }
+  if (!st) { st = document.createElement('style'); st.id = 'dis-css'; document.head.append(st); }
+  st.textContent = r.join('\n');
+}
+function pintarAvisos() {
+  const vs = (DIS.notices || []).map((n, i) => ({ n, i })).filter(x => disVigente(x.n, LISTA));
+  const html = pos => vs.filter(x => (x.n.position || 'inicio') === pos).map(({ n, i }) => '<div class="aviso-dis" role="note">' + I('info') + '<div><b>' + esc(n.title || 'Aviso') + '</b>' + (n.body ? '<p>' + disRico(n.body) + '</p>' : '') + '</div></div>').join('');
+  const f = $('#avisos-franja'), a = $('#avisos');
+  if (f) { f.innerHTML = html('franja'); f.hidden = !f.innerHTML; }
+  if (a) { a.innerHTML = html('inicio'); a.hidden = !a.innerHTML; }
+}
+let ordenInicial = false;
+function aplicarDiseno(previa = false) {
+  const d = DIS;
+  document.title = d.seo.title || DIS_BASE.seo.title;
+  const md = document.querySelector('meta[name=description]'); if (md && d.seo.description) md.content = d.seo.description;
+  cssDiseno();
+  // Encabezado
+  all('.slogan').forEach(el => el.textContent = d.brand.slogan || DIS_BASE.brand.slogan);
+  ponerTexto('.top .contact button', d.brand.city || DIS_BASE.brand.city);
+  ponerTexto('.faq-home', d.brand.faq || DIS_BASE.brand.faq);
+  $('.top').hidden = d.brand.top === false;
+  const esc2 = Number(d.brand.scale); $('.brand img').style.height = esc2 && esc2 !== 100 && esc2 >= 70 && esc2 <= 140 ? 'calc(var(--logo-h, 64px) * ' + (esc2 / 100) + ')' : '';
+  // Modalidades y catálogo
+  ponerTexto('.mode[data-id=MAYORISTA] small', d.catalog.may); ponerTexto('.mode[data-id=MINORISTA] small', d.catalog.min);
+  if ($('#conditions') && $('#conditions').getAttribute('aria-expanded') !== 'true') $('#conditions strong').innerHTML = esc(d.catalog.terms) + ' ' + I('chevron-down');
+  $('.sort').hidden = d.catalog.sort === false;
+  if (!ordenInicial && ['normal', 'cat', 'asc', 'desc', 'name'].includes(d.catalog.order)) { sort = d.catalog.order; $('#sort').value = sort; ordenInicial = true; }
+  ponerTexto('#reset-filter', d.catalog.reset);
+  // Opiniones
+  ponerTexto('#op-titulo', d.reviews.title); ponerTexto('#review-form h2', d.reviews.form);
+  $('#rv-nombre').placeholder = d.reviews.name; $('#rv-nombre').setAttribute('aria-label', d.reviews.name);
+  $('#rv-texto').placeholder = d.reviews.message; $('#rv-texto').setAttribute('aria-label', d.reviews.message);
+  ponerTexto('#rv-ok', d.reviews.send);
+  // Dónde estamos
+  ponerTexto('#ub-titulo', d.contact.title); ponerTexto('.branch-more', d.contact.branch); ponerTexto('#como-llegar', d.contact.route);
+  ponerTexto('.location-about b', d.contact.about); ponerTexto('.location-about span', d.contact.aboutSub);
+  const portada = (d.gallery || []).find(g => g && disFoto(g.photo));
+  const la = $('.location-about'); if (la) { la.hidden = d.contact.cover === false; const im = la.querySelector('img'); if (portada && im && im.getAttribute('src') !== disFoto(portada.photo)) im.src = disFoto(portada.photo); }
+  $('#mapa').hidden = $('#abrir-maps').hidden = d.contact.map === false;
+  // Pedido
+  all('[data-do=cart]').forEach(b => ponerTexto(b, d.order.label));
+  $('#dock-wa').hidden = d.order.float === false; ponerTexto('#dock-wa', d.order.whats);
+  // Pie
+  ponerTexto('.foot-logo strong', d.footer.name); ponerTexto('.foot-logo p', d.footer.tag); ponerTexto('.foot-slogan', d.footer.slogan || d.brand.slogan);
+  ponerTexto('.helpbtn', d.footer.help); $('.helpbtn').hidden = !d.footer.help;
+  ponerTexto('.legal', d.footer.note); $('.legal').hidden = !d.footer.note;
+  const nav = $('.foot nav'), ig = $('#foot-ig'), fw = $('#foot-wa');
+  const links = (d.footer.links || []).filter(x => x && x.label).map(x => x.dest === 'link' ? (disUrl(x.url) ? '<a href="' + esc(disUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.label) + '</a>' : '') : '<button data-do="' + esc(x.dest) + '">' + esc(x.label) + '</button>').join('') +
+    (d.safety.active && d.safety.body ? '<button data-do="safety">' + esc(d.safety.title || 'Información preventiva') + '</button>' : '') +
+    redes().map(r => '<a href="' + esc(disUrl(r.url)) + '" target="_blank" rel="noopener" class="red-dis">' + esc(r.label) + '</a>').join('');
+  if (nav.dataset.links !== links) { nav.dataset.links = links; Array.from(nav.children).forEach(ch => { if (ch !== ig && ch !== fw) ch.remove(); }); ig.insertAdjacentHTML('beforebegin', links); }
+  pintarAvisos();
+  if (DIS_PREVIA && !$('#previa-dis')) document.body.insertAdjacentHTML('beforeend', '<div id="previa-dis" role="status">Vista previa del diseño · no se registran pedidos ni opiniones</div>');
+  if (previa) {
+    pintarAccesos(); tamBuscador(); pintarModo(); armarSlides(); pintar(); actualizarCarro(); pintarOpinionesGoogle(); if (OP) pintarOpiniones(); pintarContacto();
+    if (overlay) refrescar(true);
+  }
+}
 
 /* ---------- Inicio ---------- */
 (async () => {
   all('[data-i]').forEach(el => { el.outerHTML = I(el.dataset.i); });
+  await cargarDiseno(sb); aplicarDiseno(); prepararCarrusel();
   pintarAccesos(); pintarFondo(); tamBuscador();
   document.querySelector('.faq-home').insertAdjacentHTML('afterbegin', I('circle-help'));
   prepararOpiniones(); sucCargar();
   const qs = new URLSearchParams(location.search);
   if (qs.get('l') === 'min') LISTA = 'MINORISTA';
   await cambiarLista(LISTA, true);
-  cargarOpiniones(); visita('pagina');
+  cargarOpiniones(); visita('pagina'); programarAnimLogo();
   const ct = qs.get('c');
   if (ct) { const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); const c = ct.toLowerCase() === 'ofertas' ? 'Ofertas' : categorias().find(x => slug(x) === slug(ct)); if (c) filtrar(c); }
   if (qs.has('ayuda')) abrir('how');
