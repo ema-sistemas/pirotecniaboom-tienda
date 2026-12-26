@@ -189,7 +189,7 @@ function cargarAnimLogo() {
   const listo = () => { if (++n < 2) return; animLogo = true; all('.banner-logo .boom-scene').forEach(s => { s.classList.add('anim'); const im = s.querySelector('img'); if (im) im.src = 'img/boom.webp'; }); };
   sky.onload = kid.onload = listo; sky.src = 'img/cielo.webp'; kid.src = 'img/boom.webp';
 }
-function programarAnimLogo() { if (!(DIS.banners || []).some(b => b && b.kind === 'logo' && b.active !== false)) return; const go = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(cargarAnimLogo), 1200); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
+function programarAnimLogo() { if (!(DIS.banners || []).some(b => b && b.kind === 'logo' && b.active !== false)) return; const go = () => setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(cargarAnimLogo, { timeout: 2500 }); else cargarAnimLogo(); }, 1200); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
 function bannerLogo(b, i, n) {
   const sl = esc(b.slogan || DIS.brand.slogan || 'FESTEJE SEGURO');
   return '<div class="banner banner-logo" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + ' de ' + n + '"><div class="boom-scene' + (animLogo ? ' anim' : '') + '"><div class="loopStage"><img src="img/' + (animLogo ? 'boom.webp' : 'boom-0.webp') + '" alt="' + esc(b.alt || 'Pirotecnia Boom · Festeje seguro') + '"' + (i ? ' loading="lazy"' : '') + ' decoding="async">' +
